@@ -99,6 +99,9 @@ public partial class MainWindow : Window
             {
                 TxtHint.Visibility = Visibility.Collapsed;
                 Controls.SetPlaying(!_service.IsPaused);
+                Controls.SetVolume(_service.Volume);
+                Controls.SetMuted(_service.IsMuted);
+                Controls.SetSpeed(_service.Speed);
             });
             _events = new PlayerEvents(_service);
             _events.EndFile += (_, _) => Dispatcher.BeginInvoke(() =>
