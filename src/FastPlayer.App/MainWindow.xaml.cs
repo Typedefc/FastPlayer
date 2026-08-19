@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using FastPlayer.App.Player;
 using FastPlayer.Core.Player;
 
 namespace FastPlayer.App;
@@ -12,6 +13,7 @@ public partial class MainWindow : Window
     private const double ControlBarRevealZone = 50;
     private MpvPlayerService? _service;
     private PlayerEvents? _events;
+    private PlaybackController? _playback;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
 
@@ -96,8 +98,7 @@ public partial class MainWindow : Window
             _service.FileLoaded += (_, _) => Dispatcher.BeginInvoke(() =>
             {
                 TxtHint.Visibility = Visibility.Collapsed;
-                Controls.SetDuration(_service.DurationSeconds);
-                Controls.SetTime(0, _service.DurationSeconds);
+                Controls.SetPlaying(!_service.IsPaused);
             });
             _events = new PlayerEvents(_service);
             _events.EndFile += (_, _) => Dispatcher.BeginInvoke(() =>
@@ -107,6 +108,8 @@ public partial class MainWindow : Window
             });
             _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
             _service.Embed(PlayerHost.Hwnd);
+            _playback = new PlaybackController(_service, Controls);
+            _playback.Refresh();
             if (_pendingPath != null)
             {
                 OpenFile(_pendingPath);

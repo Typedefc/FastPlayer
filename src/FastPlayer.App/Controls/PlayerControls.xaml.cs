@@ -9,6 +9,7 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
     private bool _muted;
     private bool _draggingProgress;
     private double _lastPosition;
+    private double _lastDuration;
     private bool _suppressProgressEvents;
 
     public event EventHandler? PlayPauseClicked;
@@ -80,6 +81,7 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
     public void SetDuration(double duration)
     {
         SldProgress.Maximum = duration > 0 ? duration : 1;
+        _lastDuration = duration;
     }
 
     private void Control_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
@@ -138,6 +140,7 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
     }
 
     internal double LastPosition => _lastPosition;
+    internal double LastDuration => _lastDuration;
 
     private static string Format(double seconds)
     {
