@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using FastPlayer.App.Controls;
 using FastPlayer.App.Models;
 using FastPlayer.App.Player;
 using FastPlayer.Core.Player;
@@ -13,9 +14,11 @@ public partial class MainWindow : Window
 {
     private const double ControlBarRevealZone = 50;
     private const ulong PlaylistPosUserData = 10;
+    private const ulong PauseUserData = 11;
     private MpvPlayerService? _service;
     private PlayerEvents? _events;
     private PlaybackController? _playback;
+    private KeyboardShortcuts? _shortcuts;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
 
@@ -116,11 +119,23 @@ public partial class MainWindow : Window
             _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
             _service.Embed(PlayerHost.Hwnd);
             _service.ObserveProperty("playlist-pos", MpvFormat.Int64, PlaylistPosUserData);
-            _service.PropertyChange += (_, e) =>
+            _service.ObserveProperty("pause", MpvFormat.String, PauseUserData);
+            _service.PropertyChange += (_, e) => Dispatcher.BeginInvoke(() =>
             {
-                if (e.ReplyUserData == PlaylistPosUserData)
-                    Dispatcher.BeginInvoke(() => PlaylistPanel.SetCurrent(_service.PlaylistPosition));
-            };
+                switch (e.ReplyUserData)
+                {
+                    case PlaylistPosUserData:
+                        PlaylistPanel.SetCurrent(_service.PlaylistPosition);
+                        break;
+                    case PauseUserData:
+                        Controls.SetPlaying(!_service.IsPaused);
+                        break;
+                }
+            });
+            _shortcuts = new KeyboardShortcuts(_service);
+            _shortcuts.FullscreenRequested += (_, _) => Dispatcher.BeginInvoke(ToggleFullscreen);
+            _shortcuts.PlaylistToggleRequested += (_, _) => Dispatcher.BeginInvoke(TogglePlaylist);
+            _shortcuts.OpenFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseFile);
             _playback = new PlaybackController(_service, Controls);
             _playback.Refresh();
             if (_pendingPath != null)
@@ -215,6 +230,25 @@ public partial class MainWindow : Window
             OpenPaths(new[] { dialog.FolderName });
     }
 
+    private void ChooseFile()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "打开视频",
+            Filter = "视频文件|*.mp4;*.mkv;*.avi;*.mov;*.wmv;*.flv;*.ts;*.m2ts;*.webm;*.mpg;*.mpeg;*.m4v|所有文件|*.*",
+            Multiselect = true
+        };
+        if (dialog.ShowDialog(this) == true)
+            OpenPaths(dialog.FileNames);
+    }
+
+    private void TogglePlaylist()
+    {
+        PlaylistPanel.Visibility = PlaylistPanel.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
     private void Window_DragOver(object sender, System.Windows.DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop) ? System.Windows.DragDropEffects.Copy : System.Windows.DragDropEffects.None;
@@ -256,24 +290,12 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (_service == null)
+        if (_shortcuts == null)
             return;
-        switch (e.Key)
-        {
-            case Key.Space:
-                _service.TogglePause();
-                Controls.SetPlaying(!_service.IsPaused);
-                e.Handled = true;
-                break;
-            case Key.Left:
-                _service.SeekRelative(-5);
-                e.Handled = true;
-                break;
-            case Key.Right:
-                _service.SeekRelative(5);
-                e.Handled = true;
-                break;
-        }
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        _shortcuts.Handle(e.Key, ctrl, shift);
+        e.Handled = true;
     }
 
     private void Window_Closed(object? sender, EventArgs e)
