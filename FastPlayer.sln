@@ -9,6 +9,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FastPlayer.App", "src\FastP
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FastPlayer.Core", "src\FastPlayer.Core\FastPlayer.Core.csproj", "{F0EB4413-48BB-411C-9651-6A377E8F2237}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{060CC9F7-D68E-4588-9B31-53984E194174}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmokeTest", "tests\SmokeTest\SmokeTest.csproj", "{3CDDAF1D-AFC9-4552-B428-413EC2F445CF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,9 +30,14 @@ Global
 		{F0EB4413-48BB-411C-9651-6A377E8F2237}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F0EB4413-48BB-411C-9651-6A377E8F2237}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F0EB4413-48BB-411C-9651-6A377E8F2237}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3CDDAF1D-AFC9-4552-B428-413EC2F445CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3CDDAF1D-AFC9-4552-B428-413EC2F445CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3CDDAF1D-AFC9-4552-B428-413EC2F445CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3CDDAF1D-AFC9-4552-B428-413EC2F445CF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{13C94459-78F5-4A9D-B785-7123ED852212} = {70C5D367-EA33-490F-A6FA-9DD786A778A3}
 		{F0EB4413-48BB-411C-9651-6A377E8F2237} = {70C5D367-EA33-490F-A6FA-9DD786A778A3}
+		{3CDDAF1D-AFC9-4552-B428-413EC2F445CF} = {060CC9F7-D68E-4588-9B31-53984E194174}
 	EndGlobalSection
 EndGlobal

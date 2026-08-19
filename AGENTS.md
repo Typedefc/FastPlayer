@@ -20,7 +20,7 @@
 | --- | --- |
 | 语言/框架 | C# 12 / .NET 8.0 (net8.0-windows) / WPF |
 | 播放内核 | libmpv（`lib/mpv-1.dll`，API v2.5，详见 docs/libmpv-version.md） |
-| GUI 引用包 | Mpv.NET 1.2.0（NuGet） |
+| libmpv 封装 | 自研 P/Invoke（FastPlayer.Core/Player/MpvNative.cs + MpvPlayerService.cs；Mpv.NET 已验证不兼容 API v2，禁用） |
 | 平台目标 | x64（禁止 AnyCPU） |
 | dotnet 可执行文件 | `E:\DIY\player\tools\dotnet\dotnet.exe`（SDK 已内置项目内，禁止依赖系统 PATH） |
 | 7-Zip 可执行文件 | `E:\DIY\player\tools\7-Zip\7z.exe`（解压 .7z 用） |

@@ -1,0 +1,242 @@
+using System.Runtime.InteropServices;
+
+namespace FastPlayer.Core.Player;
+
+public sealed class MpvPlayerService : IDisposable
+{
+    private readonly MpvNative _native;
+    private readonly IntPtr _ctx;
+    private readonly Thread _eventThread;
+    private volatile bool _disposed;
+
+    public event EventHandler? FileLoaded;
+    public event EventHandler? EndFile;
+    public event EventHandler<string>? LogMessage;
+    public event EventHandler<MpvPropertyChangeEventArgs>? PropertyChange;
+
+    public long ApiVersion { get; }
+
+    public MpvPlayerService(string libMpvPath)
+    {
+        _native = new MpvNative(libMpvPath);
+        ApiVersion = _native.ClientApiVersion();
+
+        _ctx = _native.Create();
+        if (_ctx == IntPtr.Zero)
+            throw new InvalidOperationException("mpv_create failed");
+
+        var initError = _native.Initialize(_ctx);
+        _native.Check(initError);
+
+        ApplyDefaults();
+        RequestLogMessages();
+
+        _eventThread = new Thread(EventLoop) { IsBackground = true, Name = "libmpv-event-loop" };
+        _eventThread.Start();
+    }
+
+    private void ApplyDefaults()
+    {
+        Set("hwdec", "d3d11va");
+        Set("video-sync", "display-resample");
+        Set("keep-open", "no");
+        Set("sub-auto", "fuzzy");
+        Set("save-position-on-quit", "yes");
+        Set("ao", "wasapi");
+        Set("rtsp-transport", "tcp");
+        Set("correct-pts", "no");
+    }
+
+    private void EventLoop()
+    {
+        while (!_disposed)
+        {
+            var eventPtr = _native.WaitEvent(_ctx, 0.25);
+            if (eventPtr == IntPtr.Zero)
+                continue;
+
+            var mpvEvent = Marshal.PtrToStructure<MpvEvent>(eventPtr);
+            DispatchEvent(mpvEvent);
+        }
+    }
+
+    private void DispatchEvent(MpvEvent mpvEvent)
+    {
+        switch (mpvEvent.EventId)
+        {
+            case MpvEventId.FileLoaded:
+                FileLoaded?.Invoke(this, EventArgs.Empty);
+                break;
+            case MpvEventId.EndFile:
+                EndFile?.Invoke(this, EventArgs.Empty);
+                break;
+            case MpvEventId.Shutdown:
+                _disposed = true;
+                break;
+            case MpvEventId.LogMessage:
+                if (LogMessage != null)
+                {
+                    var log = Marshal.PtrToStructure<MpvEventLogMessage>(mpvEvent.Data);
+                    var text = Marshal.PtrToStringUTF8(log.TextPtr) ?? string.Empty;
+                    LogMessage.Invoke(this, text);
+                }
+                break;
+            case MpvEventId.PropertyChange:
+                if (PropertyChange != null)
+                {
+                    var prop = Marshal.PtrToStructure<MpvEventProperty>(mpvEvent.Data);
+                    var name = Marshal.PtrToStringUTF8(prop.NamePtr) ?? string.Empty;
+                    PropertyChange.Invoke(this, new MpvPropertyChangeEventArgs(
+                        mpvEvent.ReplyUserData, name, prop.Format, prop.Data));
+                }
+                break;
+        }
+    }
+
+    public void Embed(IntPtr windowHandle)
+    {
+        var handle = windowHandle.ToInt64();
+        var error = _native.SetPropertyLong(_ctx, "wid", MpvFormat.Int64, ref handle);
+        _native.Check(error);
+    }
+
+    public void LoadFile(string path)
+    {
+        Command($"loadfile {Quote(path)}");
+    }
+
+    public void TogglePause()
+    {
+        Set("pause", IsPaused ? "no" : "yes");
+    }
+
+    public void Pause()
+    {
+        Set("pause", "yes");
+    }
+
+    public void Play()
+    {
+        Set("pause", "no");
+    }
+
+    public void Seek(double seconds)
+    {
+        Command($"seek {seconds.ToString("0.000")} absolute");
+    }
+
+    public void SeekRelative(double seconds)
+    {
+        Command($"seek {seconds.ToString("0.000")} relative");
+    }
+
+    public void SetSpeed(double speed)
+    {
+        Set("speed", speed.ToString("0.000"));
+    }
+
+    public void SetVolume(double volume)
+    {
+        Set("volume", volume.ToString("0"));
+    }
+
+    public double PositionSeconds => GetDouble("time-pos");
+
+    public double DurationSeconds => GetDouble("duration");
+
+    public bool IsPaused => GetString("pause") == "yes";
+
+    public string MediaTitle => GetString("media-title");
+
+    public string VideoFormat => GetString("video-format");
+
+    public string HardwareDecoding => GetString("hwdec-current");
+
+    public void ObserveProperty(string name, MpvFormat format, ulong replyUserData)
+    {
+        var error = _native.ObserveProperty(_ctx, replyUserData, name, format);
+        _native.Check(error);
+    }
+
+    public void UnobserveProperty(ulong replyUserData)
+    {
+        var result = _native.UnobserveProperty(_ctx, replyUserData);
+        if (result < 0)
+            _native.Check(result);
+    }
+
+    public void RequestLogMessages(string level = "warn")
+    {
+        _native.RequestLogMessages(_ctx, level);
+    }
+
+    public void Command(string commandLine)
+    {
+        var error = _native.CommandString(_ctx, commandLine);
+        _native.Check(error);
+    }
+
+    private static string Quote(string value)
+    {
+        return "\"" + value.Replace("\\", "/").Replace("\"", "\"\"") + "\"";
+    }
+
+    public void Set(string name, string value)
+    {
+        try
+        {
+            var error = _native.SetPropertyString(_ctx, name, value);
+            _native.Check(error);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"failed to set {name}={value}: {ex.Message}", ex);
+        }
+    }
+
+    public double GetDouble(string name)
+    {
+        var value = 0.0;
+        var error = _native.GetPropertyDouble(_ctx, name, MpvFormat.Double, ref value);
+        _native.Check(error);
+        return value;
+    }
+
+    public long GetLong(string name)
+    {
+        var value = 0L;
+        var error = _native.GetPropertyLong(_ctx, name, MpvFormat.Int64, ref value);
+        _native.Check(error);
+        return value;
+    }
+
+    public bool GetBoolean(string name)
+    {
+        return GetString(name) == "yes";
+    }
+
+    public string GetString(string name)
+    {
+        var ptr = _native.GetPropertyString(_ctx, name);
+        if (ptr == IntPtr.Zero)
+            return string.Empty;
+        try
+        {
+            return Marshal.PtrToStringUTF8(ptr) ?? string.Empty;
+        }
+        finally
+        {
+            _native.Free(ptr);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _eventThread.Join(1000);
+        _native.TerminateDestroy(_ctx);
+        _native.Dispose();
+    }
+}
