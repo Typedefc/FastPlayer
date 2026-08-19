@@ -7,6 +7,7 @@ using FastPlayer.App.Controls;
 using FastPlayer.App.Models;
 using FastPlayer.App.Player;
 using FastPlayer.Core.Player;
+using FastPlayer.Core.Services;
 
 namespace FastPlayer.App;
 
@@ -21,10 +22,18 @@ public partial class MainWindow : Window
     private KeyboardShortcuts? _shortcuts;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
+    private readonly SettingsService _settings;
+    private readonly AppSettings _appSettings;
 
     public MainWindow()
     {
         InitializeComponent();
+        var dataDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "FastPlayer");
+        _settings = new SettingsService(dataDir);
+        _appSettings = _settings.Load();
+        RestoreWindowState();
         if (App.StartupFile is string file)
             _pendingPath = file;
         _hideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
@@ -35,6 +44,16 @@ public partial class MainWindow : Window
                 Controls.HideControls();
         };
         WireControls();
+    }
+
+    private void RestoreWindowState()
+    {
+        if (double.IsNaN(_appSettings.WindowLeft) || double.IsNaN(_appSettings.WindowTop))
+            return;
+        Width = _appSettings.WindowWidth;
+        Height = _appSettings.WindowHeight;
+        Left = _appSettings.WindowLeft;
+        Top = _appSettings.WindowTop;
     }
 
     private void WireControls()
@@ -118,6 +137,10 @@ public partial class MainWindow : Window
             });
             _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
             _service.Embed(PlayerHost.Hwnd);
+            _service.SetVolume(_appSettings.Volume);
+            _service.SetSpeed(_appSettings.Speed);
+            Controls.SetVolume(_appSettings.Volume);
+            Controls.SetSpeed(_appSettings.Speed);
             _service.ObserveProperty("playlist-pos", MpvFormat.Int64, PlaylistPosUserData);
             _service.ObserveProperty("pause", MpvFormat.String, PauseUserData);
             _service.PropertyChange += (_, e) => Dispatcher.BeginInvoke(() =>
@@ -180,6 +203,8 @@ public partial class MainWindow : Window
         }
         try
         {
+            if (!isUrl)
+                _appSettings.LastDirectory = Path.GetDirectoryName(path);
             _service.LoadFile(path);
         }
         catch (Exception ex)
@@ -300,6 +325,19 @@ public partial class MainWindow : Window
 
     private void Window_Closed(object? sender, EventArgs e)
     {
+        if (_service != null)
+        {
+            _appSettings.Volume = _service.Volume;
+            _appSettings.Speed = _service.Speed;
+        }
+        _appSettings.WindowWidth = Width;
+        _appSettings.WindowHeight = Height;
+        if (WindowState != WindowState.Maximized)
+        {
+            _appSettings.WindowLeft = Left;
+            _appSettings.WindowTop = Top;
+        }
+        _settings.Save(_appSettings);
         _service?.Dispose();
         _service = null;
     }
