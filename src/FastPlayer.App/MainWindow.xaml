@@ -9,15 +9,24 @@
         AllowDrop="True"
         Loaded="Window_Loaded"
         Closed="Window_Closed"
+        MouseMove="Window_MouseMove"
+        MouseLeave="Window_MouseLeave"
         DragOver="Window_DragOver"
         Drop="Window_Drop"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Grid>
-        <controls:PlayerHost x:Name="PlayerHost" />
-        <TextBlock x:Name="TxtHint"
-                   Text="拖入视频或打开文件"
-                   Foreground="#888888" FontSize="20"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                   IsHitTestVisible="False" />
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0">
+            <controls:PlayerHost x:Name="PlayerHost" />
+            <TextBlock x:Name="TxtHint"
+                       Text="拖入视频或打开文件"
+                       Foreground="#888888" FontSize="20"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       IsHitTestVisible="False" />
+        </Grid>
+        <controls:PlayerControls x:Name="Controls" Grid.Row="1" Visibility="Collapsed" />
     </Grid>
 </Window>

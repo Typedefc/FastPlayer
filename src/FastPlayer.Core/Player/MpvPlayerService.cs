@@ -135,9 +135,46 @@ public sealed class MpvPlayerService : IDisposable
         Set("speed", speed.ToString("0.000"));
     }
 
+    public void CycleSpeed()
+    {
+        var speed = Speed;
+        var next = speed >= 2.0 ? 0.5 : speed >= 1.5 ? 2.0 : speed >= 1.0 ? 1.5 : speed >= 0.5 ? 1.0 : 2.0;
+        SetSpeed(next);
+    }
+
+    public double Speed
+    {
+        get
+        {
+            var value = GetDouble("speed");
+            return double.IsNaN(value) || value <= 0 ? 1.0 : value;
+        }
+    }
+
     public void SetVolume(double volume)
     {
         Set("volume", volume.ToString("0"));
+    }
+
+    public void ToggleMute()
+    {
+        Set("mute", IsMuted ? "no" : "yes");
+    }
+
+    public void Unmute()
+    {
+        Set("mute", "no");
+    }
+
+    public bool IsMuted => GetBoolean("mute");
+
+    public double Volume
+    {
+        get
+        {
+            var value = GetDouble("volume");
+            return double.IsNaN(value) ? 0 : value;
+        }
     }
 
     public double PositionSeconds => GetDouble("time-pos");
