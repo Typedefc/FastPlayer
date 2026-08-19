@@ -105,6 +105,41 @@ public sealed class MpvPlayerService : IDisposable
         Command($"loadfile {Quote(path)}");
     }
 
+    public void PlaylistAdd(string path, bool play = false)
+    {
+        var append = play ? "append-play" : "append";
+        Command($"loadfile {Quote(path)} {append}");
+    }
+
+    public void PlaylistNext()
+    {
+        Command("playlist-next");
+    }
+
+    public void PlaylistPrev()
+    {
+        Command("playlist-prev");
+    }
+
+    public void PlaylistPlayIndex(int index)
+    {
+        Command($"playlist-play-index {index}");
+    }
+
+    public void PlaylistClear()
+    {
+        Command("playlist-clear");
+    }
+
+    public void PlaylistRemove(int index)
+    {
+        Command($"playlist-remove {index}");
+    }
+
+    public int PlaylistPosition => (int)GetLong("playlist-pos");
+
+    public int PlaylistCount => (int)GetLong("playlist-count");
+
     public void TogglePause()
     {
         Set("pause", IsPaused ? "no" : "yes");

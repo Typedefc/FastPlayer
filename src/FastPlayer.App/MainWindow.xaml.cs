@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using FastPlayer.App.Models;
 using FastPlayer.App.Player;
 using FastPlayer.Core.Player;
 
@@ -11,6 +12,7 @@ namespace FastPlayer.App;
 public partial class MainWindow : Window
 {
     private const double ControlBarRevealZone = 50;
+    private const ulong PlaylistPosUserData = 10;
     private MpvPlayerService? _service;
     private PlayerEvents? _events;
     private PlaybackController? _playback;
@@ -82,6 +84,8 @@ public partial class MainWindow : Window
                 }
             }
         };
+        PlaylistPanel.FileSelected += (_, path) => OpenFile(path);
+        PlaylistPanel.FolderRequested += (_, _) => ChooseFolder();
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -111,6 +115,12 @@ public partial class MainWindow : Window
             });
             _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
             _service.Embed(PlayerHost.Hwnd);
+            _service.ObserveProperty("playlist-pos", MpvFormat.Int64, PlaylistPosUserData);
+            _service.PropertyChange += (_, e) =>
+            {
+                if (e.ReplyUserData == PlaylistPosUserData)
+                    Dispatcher.BeginInvoke(() => PlaylistPanel.SetCurrent(_service.PlaylistPosition));
+            };
             _playback = new PlaybackController(_service, Controls);
             _playback.Refresh();
             if (_pendingPath != null)
@@ -163,6 +173,48 @@ public partial class MainWindow : Window
         }
     }
 
+    public void OpenPaths(IEnumerable<string> paths)
+    {
+        var items = new Playlist();
+        items.AddFiles(paths);
+        if (items.Count == 0)
+            return;
+
+        if (_service == null)
+        {
+            _pendingPath = items[0].Path;
+            return;
+        }
+
+        try
+        {
+            _service.PlaylistClear();
+            PlaylistPanel.Items.Clear();
+            foreach (var item in items)
+            {
+                PlaylistPanel.Items.Add(item);
+                _service.PlaylistAdd(item.Path);
+            }
+            PlaylistPanel.SetCurrent(0);
+            _service.PlaylistPlayIndex(0);
+            PlaylistPanel.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(this, ex.Message, "FastPlayer", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ChooseFolder()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "选择视频文件夹"
+        };
+        if (dialog.ShowDialog(this) == true)
+            OpenPaths(new[] { dialog.FolderName });
+    }
+
     private void Window_DragOver(object sender, System.Windows.DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop) ? System.Windows.DragDropEffects.Copy : System.Windows.DragDropEffects.None;
@@ -172,7 +224,12 @@ public partial class MainWindow : Window
     private void Window_Drop(object sender, System.Windows.DragEventArgs e)
     {
         if (e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] files && files.Length > 0)
-            OpenFile(files[0]);
+        {
+            if (files.Length == 1 && File.Exists(files[0]) && Playlist.IsVideoFile(files[0]))
+                OpenFile(files[0]);
+            else
+                OpenPaths(files);
+        }
         e.Handled = true;
     }
 

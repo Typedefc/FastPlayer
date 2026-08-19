@@ -20,12 +20,20 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0">
-            <controls:PlayerHost x:Name="PlayerHost" />
-            <TextBlock x:Name="TxtHint"
-                       Text="拖入视频或打开文件"
-                       Foreground="#888888" FontSize="20"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       IsHitTestVisible="False" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="0">
+                <controls:PlayerHost x:Name="PlayerHost" />
+                <TextBlock x:Name="TxtHint"
+                           Text="拖入视频或打开文件"
+                           Foreground="#888888" FontSize="20"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           IsHitTestVisible="False" />
+            </Grid>
+            <controls:PlaylistPanel x:Name="PlaylistPanel" Grid.Column="1"
+                                    Visibility="Collapsed" />
         </Grid>
         <controls:PlayerControls x:Name="Controls" Grid.Row="1" Visibility="Collapsed" />
     </Grid>

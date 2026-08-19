@@ -1,0 +1,35 @@
+<UserControl x:Class="FastPlayer.App.Controls.PlaylistPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="240" Background="#CC111111">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Background="#22FFFFFF" Margin="0,0,0,2">
+            <StackPanel Orientation="Horizontal" Margin="8,6">
+                <Button x:Name="BtnAddFolder" Content="打开文件夹" FontSize="12"
+                        Foreground="#DDDDDD" Background="#333333" BorderThickness="0"
+                        Padding="8,4" Margin="0,0,6,0" Click="BtnAddFolder_Click" />
+                <Button x:Name="BtnClear" Content="清空" FontSize="12"
+                        Foreground="#DDDDDD" Background="#333333" BorderThickness="0"
+                        Padding="8,4" Click="BtnClear_Click" />
+            </StackPanel>
+        </Grid>
+        <ListBox x:Name="LstPlaylist" Grid.Row="1"
+                 Background="Transparent" BorderThickness="0"
+                 Foreground="#CCCCCC" FontSize="13"
+                 HorizontalContentAlignment="Stretch"
+                 MouseDoubleClick="LstPlaylist_MouseDoubleClick">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Title}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Path}"
+                               Margin="4,3" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>
