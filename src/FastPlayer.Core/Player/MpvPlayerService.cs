@@ -28,6 +28,9 @@ public sealed class MpvPlayerService : IDisposable
         var initError = _native.Initialize(_ctx);
         _native.Check(initError);
 
+        if (WatchLaterDirectory != null)
+            Set("watch-later-directory", WatchLaterDirectory);
+
         ApplyDefaults();
         RequestLogMessages();
 
@@ -46,6 +49,13 @@ public sealed class MpvPlayerService : IDisposable
         Set("rtsp-transport", "tcp");
         Set("correct-pts", "no");
     }
+
+    public static void ConfigureWatchLater(string directory)
+    {
+        WatchLaterDirectory = directory.Replace("\\", "/");
+    }
+
+    private static string? WatchLaterDirectory { get; set; }
 
     private void EventLoop()
     {
@@ -306,6 +316,13 @@ public sealed class MpvPlayerService : IDisposable
     {
         if (_disposed)
             return;
+        try
+        {
+            Command("write-watch-later-config");
+        }
+        catch
+        {
+        }
         _disposed = true;
         _eventThread.Join(1000);
         _native.TerminateDestroy(_ctx);
