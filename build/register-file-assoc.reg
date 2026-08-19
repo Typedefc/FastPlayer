@@ -1,0 +1,51 @@
+Windows Registry Editor Version 5.00
+
+; FastPlayer 文件关联注册脚本
+; 用法：右键"合并"，或命令行 regedit /s register-file-assoc.reg
+; 注意：请将下面的 exe 路径改为实际安装路径
+
+[HKEY_CURRENT_USER\Software\Classes\FastPlayerVideo]
+@="FastPlayer 视频文件"
+"FriendlyAppName"="FastPlayer"
+
+[HKEY_CURRENT_USER\Software\Classes\FastPlayerVideo\DefaultIcon]
+@="\"E:\\DIY\\player\\src\\FastPlayer.App\\bin\\Debug\\net8.0-windows\\FastPlayer.App.exe\",0"
+
+[HKEY_CURRENT_USER\Software\Classes\FastPlayerVideo\shell\open\command]
+@="\"E:\\DIY\\player\\src\\FastPlayer.App\\bin\\Debug\\net8.0-windows\\FastPlayer.App.exe\" \"%1\""
+
+[HKEY_CURRENT_USER\Software\Classes\.mp4]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.mkv]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.avi]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.flv]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.ts]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.m2ts]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.mov]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.wmv]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.webm]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.mpg]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.mpeg]
+@="FastPlayerVideo"
+
+[HKEY_CURRENT_USER\Software\Classes\.m4v]
+@="FastPlayerVideo"
