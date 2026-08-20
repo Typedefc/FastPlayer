@@ -8,13 +8,7 @@ namespace FastPlayer.App.Controls;
 public sealed class PlayerHost : ContentControl
 {
     private const int GwlExStyle = -20;
-    private const int GwlWndProc = -4;
     private const int WsExNoActivate = 0x08000000;
-    private const int WmKeyDown = 0x0100;
-    private const int WmSysKeyDown = 0x0104;
-    private const int WmChar = 0x0102;
-    private const int VkProcessKey = 0xE5;
-    private const int MapVkVscToVkEx = 3;
 
     private readonly WindowsFormsHost _host = new();
     private readonly System.Windows.Forms.Panel _panel = new()
@@ -22,12 +16,6 @@ public sealed class PlayerHost : ContentControl
         Dock = System.Windows.Forms.DockStyle.Fill,
         BackColor = System.Drawing.Color.Black
     };
-
-    private static WndProcDelegate? _mpvWndProc;
-    private IntPtr _mpvHwnd;
-    private IntPtr _oldMpvWndProc;
-
-    public event EventHandler<System.Windows.Input.Key>? KeyPressed;
 
     public PlayerHost()
     {
@@ -39,17 +27,11 @@ public sealed class PlayerHost : ContentControl
 
     public IntPtr Hwnd => _panel.Handle;
 
-    public bool HooksApplied => _mpvWndProc != null && _mpvHwnd != IntPtr.Zero;
-
     public void ApplyMpvWindowHooks()
     {
         var child = FindMpvChildWindow();
-        if (child != IntPtr.Zero && _mpvWndProc == null)
-        {
-            _mpvHwnd = child;
-            SetNoActivate(_mpvHwnd);
-            HookKeyboard(_mpvHwnd);
-        }
+        if (child != IntPtr.Zero)
+            SetNoActivate(child);
     }
 
     private IntPtr FindMpvChildWindow()
@@ -70,45 +52,6 @@ public sealed class PlayerHost : ContentControl
             _ = SetWindowLongPtr(hwnd, GwlExStyle, exStyle | new nint(WsExNoActivate));
     }
 
-    private void HookKeyboard(IntPtr hwnd)
-    {
-        var oldProc = GetWindowLongPtr(hwnd, GwlWndProc);
-        if (oldProc == IntPtr.Zero || _mpvWndProc != null)
-            return;
-        _oldMpvWndProc = oldProc;
-        _mpvWndProc = (h, msg, wParam, lParam) =>
-        {
-            if (msg == WmKeyDown || msg == WmSysKeyDown)
-            {
-                var vk = ResolveVirtualKey(wParam, lParam);
-                var key = System.Windows.Input.KeyInterop.KeyFromVirtualKey(vk);
-                if (key != System.Windows.Input.Key.None)
-                    KeyPressed?.Invoke(this, key);
-                return IntPtr.Zero;
-            }
-            return CallWindowProc(_oldMpvWndProc, h, msg, wParam, lParam);
-        };
-        _ = SetWindowLongPtr(hwnd, GwlWndProc, Marshal.GetFunctionPointerForDelegate(_mpvWndProc));
-    }
-
-    private static int ResolveVirtualKey(IntPtr wParam, IntPtr lParam)
-    {
-        var vk = wParam.ToInt32();
-        if (vk == VkProcessKey)
-        {
-            var scancode = (int)((lParam.ToInt64() >> 16) & 0xFF);
-            if (scancode != 0)
-            {
-                var mapped = MapVirtualKey(scancode, MapVkVscToVkEx);
-                if (mapped != 0)
-                    vk = mapped;
-            }
-        }
-        return vk;
-    }
-
-    private delegate IntPtr WndProcDelegate(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
     [DllImport("user32.dll")]
     private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc callback, IntPtr lParam);
 
@@ -125,12 +68,6 @@ public sealed class PlayerHost : ContentControl
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
     private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CallWindowProc(IntPtr lpPrevWndFunc, IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern int MapVirtualKey(int uCode, int uMapType);
 
     private static nint GetWindowLongPtr(IntPtr hWnd, int nIndex)
     {

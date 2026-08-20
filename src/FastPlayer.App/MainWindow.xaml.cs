@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private PlayerEvents? _events;
     private PlaybackController? _playback;
     private KeyboardShortcuts? _shortcuts;
+    private LowLevelKeyboardHook? _keyboardHook;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
     private DispatcherTimer? _hoverTimer;
@@ -132,7 +133,6 @@ public partial class MainWindow : Window
         _hoverTimer.Tick += (_, _) => UpdateControlBarVisibility();
         _hoverTimer.Start();
     }
-
     private void UpdateControlBarVisibility()
     {
         if (_service == null)
@@ -173,14 +173,8 @@ public partial class MainWindow : Window
             });
             _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
             _service.Embed(PlayerHost.Hwnd);
-            var hookRetry = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-            hookRetry.Tick += (_, _) =>
-            {
-                PlayerHost.ApplyMpvWindowHooks();
-                if (PlayerHost.HooksApplied)
-                    hookRetry.Stop();
-            };
-            hookRetry.Start();
+            PlayerHost.ApplyMpvWindowHooks();
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, PlayerHost.ApplyMpvWindowHooks);
             Activate();
             Keyboard.Focus(this);
             _service.SetVolume(_appSettings.Volume);
@@ -213,12 +207,14 @@ public partial class MainWindow : Window
             _shortcuts.FullscreenRequested += (_, _) => Dispatcher.BeginInvoke(ToggleFullscreen);
             _shortcuts.PlaylistToggleRequested += (_, _) => Dispatcher.BeginInvoke(TogglePlaylist);
             _shortcuts.OpenFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseFile);
-            PlayerHost.KeyPressed += (_, key) =>
-            {
-                var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-                var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-                _shortcuts.Handle(key, ctrl, shift);
-            };
+            _keyboardHook = new LowLevelKeyboardHook(new WindowInteropHelper(this).Handle, vk =>
+                Dispatcher.BeginInvoke(() =>
+                {
+                    var key = KeyInterop.KeyFromVirtualKey(vk);
+                    var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+                    var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+                    _shortcuts.Handle(key, ctrl, shift);
+                }));
             _playback = new PlaybackController(_service, Controls, Dispatcher);
             _playback.Refresh();
             if (_pendingPath != null)
@@ -354,16 +350,15 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (_shortcuts == null)
+        if (_keyboardHook == null || _shortcuts == null)
             return;
-        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-        _shortcuts.Handle(e.Key, ctrl, shift);
         e.Handled = true;
     }
 
     private void Window_Closed(object? sender, EventArgs e)
     {
+        _keyboardHook?.Dispose();
+        _keyboardHook = null;
         if (_service != null)
         {
             _appSettings.Volume = _service.Volume;
