@@ -1,7 +1,9 @@
 ﻿using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using FastPlayer.App.Controls;
 using FastPlayer.App.Models;
@@ -25,6 +27,43 @@ public partial class MainWindow : Window
     private DispatcherTimer? _hoverTimer;
     private readonly SettingsService _settings;
     private readonly AppSettings _appSettings;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc callback, IntPtr lParam);
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+    private static extern nint GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
+    private static extern nint SetWindowLongPtr64(IntPtr hWnd, int nIndex, nint dwNewLong);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
+    private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
+    private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    private static nint GetWindowLongPtr(IntPtr hWnd, int nIndex)
+    {
+        return IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new nint(GetWindowLong32(hWnd, nIndex));
+    }
+
+    private static nint SetWindowLongPtr(IntPtr hWnd, int nIndex, nint dwNewLong)
+    {
+        return IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : new nint(SetWindowLong32(hWnd, nIndex, (int)dwNewLong));
+    }
 
     public MainWindow()
     {
@@ -119,11 +158,25 @@ public partial class MainWindow : Window
         _hoverTimer.Start();
     }
 
+    private void MakeMpvWindowNonActivating()
+    {
+        const int GwlExStyle = -20;
+        const int WsExNoActivate = 0x08000000;
+        _ = EnumChildWindows(PlayerHost.Hwnd, (child, _) =>
+        {
+            var exStyle = GetWindowLongPtr(child, GwlExStyle);
+            if ((exStyle & WsExNoActivate) == 0)
+                _ = SetWindowLongPtr(child, GwlExStyle, exStyle | WsExNoActivate);
+            return true;
+        }, IntPtr.Zero);
+    }
+
     private void UpdateControlBarVisibility()
     {
-        if (_service == null || WindowState != WindowState.Normal && !Controls.IsVisibleNow)
+        if (_service == null)
             return;
-        var pos = Mouse.GetPosition(this);
+        GetCursorPos(out var screenPt);
+        var pos = PointFromScreen(new System.Windows.Point(screenPt.X, screenPt.Y));
         var inBottomZone = pos.Y >= ActualHeight - ControlBarRevealZone;
         if (inBottomZone)
         {
@@ -157,7 +210,11 @@ public partial class MainWindow : Window
                 Controls.SetPlaying(false);
             });
             _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
-            _service.Embed(PlayerHost.Hwnd);
+        _service.Embed(PlayerHost.Hwnd);
+        MakeMpvWindowNonActivating();
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, MakeMpvWindowNonActivating);
+        Activate();
+        Keyboard.Focus(this);
             _service.SetVolume(_appSettings.Volume);
             _service.SetSpeed(_appSettings.Speed);
             Controls.SetVolume(_appSettings.Volume);
