@@ -12,10 +12,12 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>Assets.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="..\..\lib\mpv-1.dll" Link="lib\mpv-1.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
