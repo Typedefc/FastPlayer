@@ -150,10 +150,10 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, InitPlayer);
         _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _hoverTimer.Tick += (_, _) => UpdateControlBarVisibility();
         _hoverTimer.Start();
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, InitPlayer);
     }
     private void UpdateControlBarVisibility()
     {
@@ -173,15 +173,17 @@ public partial class MainWindow : Window
         }
     }
 
-    private void InitPlayer()
+    private async void InitPlayer()
     {
         try
         {
             var libPath = Path.Combine(AppContext.BaseDirectory, "lib", "mpv-1.dll");
-            _service = new MpvPlayerService(libPath);
+            var service = await Task.Run(() => new MpvPlayerService(libPath));
+            _service = service;
             _service.FileLoaded += (_, _) => Dispatcher.BeginInvoke(() =>
             {
                 TxtHint.Visibility = Visibility.Collapsed;
+                Title = _service.MediaTitle;
                 Controls.SetPlaying(!_service.IsPaused);
                 Controls.SetVolume(_service.Volume);
                 Controls.SetMuted(_service.IsMuted);
@@ -207,7 +209,7 @@ public partial class MainWindow : Window
             };
             _service.Embed(PlayerHost.Hwnd);
             PlayerHost.ApplyMpvWindowHooks();
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, PlayerHost.ApplyMpvWindowHooks);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, PlayerHost.ApplyMpvWindowHooks);
             Activate();
             Keyboard.Focus(this);
             _service.SetVolume(_appSettings.Volume);
