@@ -216,6 +216,8 @@ public partial class MainWindow : Window
             _service.SetVolume(_appSettings.Volume);
             _service.SetSpeed(_appSettings.Speed);
             _service.SetSubtitleScale(_appSettings.SubtitleScale);
+            if (_appSettings.DisableHardwareDecoding)
+                _service.SetHardwareDecoding("no");
             Controls.SetVolume(_appSettings.Volume);
             Controls.SetSpeed(_appSettings.Speed);
             _service.ObserveProperty("playlist-pos", MpvFormat.Int64, PlaylistPosUserData);
@@ -258,6 +260,7 @@ public partial class MainWindow : Window
             _shortcuts.ScreenshotRequested += (_, _) => TakeScreenshot();
             _shortcuts.InfoRequested += (_, _) => Dispatcher.BeginInvoke(ShowInfoPanel);
             _shortcuts.TrackPanelToggleRequested += (_, _) => Dispatcher.BeginInvoke(ToggleTrackPanel);
+            _shortcuts.SettingsRequested += (_, _) => Dispatcher.BeginInvoke(OpenSettings);
             _keyboardHook = new LowLevelKeyboardHook(new WindowInteropHelper(this).Handle, vk =>
                 Dispatcher.BeginInvoke(() =>
                 {
@@ -401,6 +404,26 @@ public partial class MainWindow : Window
         }
         TrackPanel.Visibility = Visibility.Visible;
         PlaylistPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void OpenSettings()
+    {
+        var window = new SettingsWindow(_appSettings)
+        {
+            Owner = this
+        };
+        if (window.ShowDialog() == true)
+        {
+            _appSettings.Volume = window.Volume;
+            _appSettings.SubtitleScale = window.SubtitleScale;
+            _appSettings.DisableHardwareDecoding = window.DisableHardwareDecoding;
+            if (_service != null)
+            {
+                _service.SetVolume(window.Volume);
+                _service.SetSubtitleScale(window.SubtitleScale);
+                _service.SetHardwareDecoding(window.DisableHardwareDecoding ? "no" : "d3d11va");
+            }
+        }
     }
 
     private void ChooseSubtitleFile()

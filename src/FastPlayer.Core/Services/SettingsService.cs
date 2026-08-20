@@ -8,6 +8,7 @@ public sealed class AppSettings
     public double Volume { get; set; } = 100;
     public double Speed { get; set; } = 1.0;
     public double SubtitleScale { get; set; } = 1.0;
+    public bool DisableHardwareDecoding { get; set; }
     public string? LastDirectory { get; set; }
     public double WindowWidth { get; set; } = 800;
     public double WindowHeight { get; set; } = 450;

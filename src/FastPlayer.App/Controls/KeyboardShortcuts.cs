@@ -16,6 +16,7 @@ public sealed class KeyboardShortcuts
     public event EventHandler? ScreenshotRequested;
     public event EventHandler? InfoRequested;
     public event EventHandler? TrackPanelToggleRequested;
+    public event EventHandler? SettingsRequested;
 
     public KeyboardShortcuts(MpvPlayerService service)
     {
@@ -42,6 +43,11 @@ public sealed class KeyboardShortcuts
         if (shift && key == Key.S)
         {
             SubtitleFileRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        if (ctrl && key == Key.OemComma)
+        {
+            SettingsRequested?.Invoke(this, EventArgs.Empty);
             return;
         }
 
