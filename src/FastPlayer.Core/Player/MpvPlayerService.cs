@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace FastPlayer.Core.Player;
@@ -44,6 +45,7 @@ public sealed class MpvPlayerService : IDisposable
         Set("video-sync", "display-resample");
         Set("keep-open", "no");
         Set("sub-auto", "fuzzy");
+        Set("sub-ass-override", "force");
         Set("save-position-on-quit", "yes");
         Set("ao", "wasapi");
         Set("rtsp-transport", "tcp");
@@ -167,6 +169,80 @@ public sealed class MpvPlayerService : IDisposable
     {
         Set("pause", "no");
     }
+
+    public void AddSubtitleFile(string path)
+    {
+        Command($"sub-add {Quote(path)}");
+    }
+
+    public void CycleSubtitle()
+    {
+        Command("cycle sub");
+    }
+
+    public void CycleSubtitleBackward()
+    {
+        Command("cycle sub down");
+    }
+
+    public string CurrentSubtitleId => GetString("sid");
+
+    public void SetSubtitleDelay(double seconds)
+    {
+        Set("sub-delay", seconds.ToString("0.000"));
+    }
+
+    public double SubtitleDelay => GetDouble("sub-delay");
+
+    public void SetSubtitleScale(double scale)
+    {
+        Set("sub-scale", scale.ToString("0.00"));
+    }
+
+    public double SubtitleScale
+    {
+        get
+        {
+            var value = GetDouble("sub-scale");
+            return double.IsNaN(value) || value <= 0 ? 1.0 : value;
+        }
+    }
+
+    public int SubtitleTrackCount => (int)GetLong("track-list/count");
+
+    public void CycleAudio()
+    {
+        Command("cycle audio");
+    }
+
+    public void CycleAudioBackward()
+    {
+        Command("cycle audio down");
+    }
+
+    public string AudioFormat => GetString("audio-format");
+
+    public string CurrentAudioId => GetString("aid");
+
+    public void Screenshot(string directory)
+    {
+        var fileName = $"fastplayer_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+        ScreenshotToFile(Path.Combine(directory, fileName));
+    }
+
+    public void ScreenshotToFile(string path)
+    {
+        Command($"screenshot-to-file {Quote(path)}");
+    }
+
+    public string HardwareDecoderName => GetString("hwdec-current");
+
+    public void SetHardwareDecoding(string mode)
+    {
+        Set("hwdec", mode);
+    }
+
+    public string HardwareDecodingMode => GetString("hwdec");
 
     public void Seek(double seconds)
     {

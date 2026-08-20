@@ -10,6 +10,12 @@ public sealed class KeyboardShortcuts
     public event EventHandler? FullscreenRequested;
     public event EventHandler? PlaylistToggleRequested;
     public event EventHandler? OpenFileRequested;
+    public event EventHandler? SubtitleCycleRequested;
+    public event EventHandler? AudioCycleRequested;
+    public event EventHandler? SubtitleFileRequested;
+    public event EventHandler? ScreenshotRequested;
+    public event EventHandler? InfoRequested;
+    public event EventHandler? TrackPanelToggleRequested;
 
     public KeyboardShortcuts(MpvPlayerService service)
     {
@@ -26,6 +32,16 @@ public sealed class KeyboardShortcuts
         if (ctrl && key == Key.L)
         {
             PlaylistToggleRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        if (ctrl && key == Key.T)
+        {
+            TrackPanelToggleRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        if (shift && key == Key.S)
+        {
+            SubtitleFileRequested?.Invoke(this, EventArgs.Empty);
             return;
         }
 
@@ -76,6 +92,21 @@ public sealed class KeyboardShortcuts
             case Key.P:
                 if (shift)
                     _service.PlaylistPrev();
+                break;
+            case Key.J:
+                SubtitleCycleRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case Key.Oem3:
+            case Key.D8:
+                if (shift)
+                    AudioCycleRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case Key.I:
+                InfoRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case Key.S:
+                if (!shift && !ctrl)
+                    ScreenshotRequested?.Invoke(this, EventArgs.Empty);
                 break;
         }
     }

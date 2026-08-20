@@ -124,6 +124,23 @@ public partial class MainWindow : Window
         };
         PlaylistPanel.FileSelected += (_, path) => OpenFile(path);
         PlaylistPanel.FolderRequested += (_, _) => ChooseFolder();
+        TrackPanel.SubtitleFileRequested += (_, path) => _service?.AddSubtitleFile(path);
+        TrackPanel.CycleSubtitleRequested += (_, _) =>
+        {
+            if (_service != null)
+            {
+                _service.CycleSubtitle();
+                UpdateTrackStatus();
+            }
+        };
+        TrackPanel.CycleAudioRequested += (_, _) =>
+        {
+            if (_service != null)
+            {
+                _service.CycleAudio();
+                UpdateTrackStatus();
+            }
+        };
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -164,6 +181,7 @@ public partial class MainWindow : Window
                 Controls.SetVolume(_service.Volume);
                 Controls.SetMuted(_service.IsMuted);
                 Controls.SetSpeed(_service.Speed);
+                UpdateTrackStatus();
             });
             _events = new PlayerEvents(_service);
             _events.EndFile += (_, _) => Dispatcher.BeginInvoke(() =>
@@ -171,7 +189,17 @@ public partial class MainWindow : Window
                 TxtHint.Visibility = Visibility.Visible;
                 Controls.SetPlaying(false);
             });
-            _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
+            _events.LogMessage += (_, m) =>
+            {
+                Debug.WriteLine($"[mpv] {m}");
+                if (_service != null && _service.HardwareDecodingMode == "d3d11va" &&
+                    (m.Contains("Failed to initialize", StringComparison.OrdinalIgnoreCase) ||
+                     m.Contains("hardware decoder", StringComparison.OrdinalIgnoreCase) &&
+                     m.Contains("error", StringComparison.OrdinalIgnoreCase)))
+                {
+                    _service.SetHardwareDecoding("auto");
+                }
+            };
             _service.Embed(PlayerHost.Hwnd);
             PlayerHost.ApplyMpvWindowHooks();
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, PlayerHost.ApplyMpvWindowHooks);
@@ -207,6 +235,20 @@ public partial class MainWindow : Window
             _shortcuts.FullscreenRequested += (_, _) => Dispatcher.BeginInvoke(ToggleFullscreen);
             _shortcuts.PlaylistToggleRequested += (_, _) => Dispatcher.BeginInvoke(TogglePlaylist);
             _shortcuts.OpenFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseFile);
+            _shortcuts.SubtitleCycleRequested += (_, _) =>
+            {
+                _service.CycleSubtitle();
+                UpdateTrackStatus();
+            };
+            _shortcuts.AudioCycleRequested += (_, _) =>
+            {
+                _service.CycleAudio();
+                UpdateTrackStatus();
+            };
+            _shortcuts.SubtitleFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseSubtitleFile);
+            _shortcuts.ScreenshotRequested += (_, _) => TakeScreenshot();
+            _shortcuts.InfoRequested += (_, _) => Dispatcher.BeginInvoke(ShowInfoPanel);
+            _shortcuts.TrackPanelToggleRequested += (_, _) => Dispatcher.BeginInvoke(ToggleTrackPanel);
             _keyboardHook = new LowLevelKeyboardHook(new WindowInteropHelper(this).Handle, vk =>
                 Dispatcher.BeginInvoke(() =>
                 {
@@ -332,9 +374,71 @@ public partial class MainWindow : Window
 
     private void TogglePlaylist()
     {
-        PlaylistPanel.Visibility = PlaylistPanel.Visibility == Visibility.Visible
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        if (PlaylistPanel.Visibility == Visibility.Visible)
+        {
+            PlaylistPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        PlaylistPanel.Visibility = Visibility.Visible;
+        TrackPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void ToggleTrackPanel()
+    {
+        if (TrackPanel.Visibility == Visibility.Visible)
+        {
+            TrackPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        TrackPanel.Visibility = Visibility.Visible;
+        PlaylistPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void ChooseSubtitleFile()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "加载字幕",
+            Filter = "字幕文件|*.srt;*.ass;*.ssa;*.sub;*.smi|所有文件|*.*"
+        };
+        if (dialog.ShowDialog(this) == true && _service != null)
+        {
+            _service.AddSubtitleFile(dialog.FileName);
+            UpdateTrackStatus();
+        }
+    }
+
+    private void TakeScreenshot()
+    {
+        if (_service == null)
+            return;
+        var picturesDir = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        var subDir = Path.Combine(picturesDir, "FastPlayer");
+        Directory.CreateDirectory(subDir);
+        _service.Screenshot(subDir);
+    }
+
+    private void UpdateTrackStatus()
+    {
+        if (_service == null)
+            return;
+        var subId = _service.CurrentSubtitleId;
+        TrackPanel.SetSubtitleStatus(string.IsNullOrEmpty(subId) ? "无字幕" : $"字幕轨道: {subId}");
+        var audioId = _service.CurrentAudioId;
+        TrackPanel.SetAudioStatus(string.IsNullOrEmpty(audioId) ? "无音频" : $"音频轨道: {audioId}");
+    }
+
+    private void ShowInfoPanel()
+    {
+        if (_service == null)
+            return;
+        var info = $"解码: {_service.HardwareDecoderName}\n" +
+                   $"视频: {_service.VideoFormat}\n" +
+                   $"音频: {_service.AudioFormat}\n" +
+                   $"速度: {_service.Speed:F1}x\n" +
+                   $"音量: {(int)_service.Volume}%\n" +
+                   $"位置: {_service.PositionSeconds:F1}s / {_service.DurationSeconds:F1}s";
+        System.Windows.MessageBox.Show(this, info, "播放信息", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void Window_DragOver(object sender, System.Windows.DragEventArgs e)

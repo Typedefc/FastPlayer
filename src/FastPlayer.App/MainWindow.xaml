@@ -32,6 +32,8 @@
             </Grid>
             <controls:PlaylistPanel x:Name="PlaylistPanel" Grid.Column="1"
                                     Visibility="Collapsed" />
+            <controls:TrackPanel x:Name="TrackPanel" Grid.Column="1"
+                                 Visibility="Collapsed" />
         </Grid>
         <controls:PlayerControls x:Name="Controls" Grid.Row="1" Visibility="Collapsed" />
     </Grid>
