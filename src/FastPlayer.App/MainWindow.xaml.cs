@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     private const double ControlBarRevealZone = 50;
     private const ulong PlaylistPosUserData = 10;
     private const ulong PauseUserData = 11;
+    private const ulong MuteUserData = 12;
+    private const ulong SpeedUserData = 13;
     private MpvPlayerService? _service;
     private PlayerEvents? _events;
     private PlaybackController? _playback;
@@ -37,33 +39,6 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out POINT point);
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc callback, IntPtr lParam);
-
-    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
-    private static extern nint GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
-    private static extern nint SetWindowLongPtr64(IntPtr hWnd, int nIndex, nint dwNewLong);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
-    private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
-    private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
-
-    private static nint GetWindowLongPtr(IntPtr hWnd, int nIndex)
-    {
-        return IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new nint(GetWindowLong32(hWnd, nIndex));
-    }
-
-    private static nint SetWindowLongPtr(IntPtr hWnd, int nIndex, nint dwNewLong)
-    {
-        return IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : new nint(SetWindowLong32(hWnd, nIndex, (int)dwNewLong));
-    }
 
     public MainWindow()
     {
@@ -158,19 +133,6 @@ public partial class MainWindow : Window
         _hoverTimer.Start();
     }
 
-    private void MakeMpvWindowNonActivating()
-    {
-        const int GwlExStyle = -20;
-        const int WsExNoActivate = 0x08000000;
-        _ = EnumChildWindows(PlayerHost.Hwnd, (child, _) =>
-        {
-            var exStyle = GetWindowLongPtr(child, GwlExStyle);
-            if ((exStyle & WsExNoActivate) == 0)
-                _ = SetWindowLongPtr(child, GwlExStyle, exStyle | WsExNoActivate);
-            return true;
-        }, IntPtr.Zero);
-    }
-
     private void UpdateControlBarVisibility()
     {
         if (_service == null)
@@ -210,17 +172,25 @@ public partial class MainWindow : Window
                 Controls.SetPlaying(false);
             });
             _events.LogMessage += (_, m) => Debug.WriteLine($"[mpv] {m}");
-        _service.Embed(PlayerHost.Hwnd);
-        MakeMpvWindowNonActivating();
-        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, MakeMpvWindowNonActivating);
-        Activate();
-        Keyboard.Focus(this);
+            _service.Embed(PlayerHost.Hwnd);
+            var hookRetry = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+            hookRetry.Tick += (_, _) =>
+            {
+                PlayerHost.ApplyMpvWindowHooks();
+                if (PlayerHost.HooksApplied)
+                    hookRetry.Stop();
+            };
+            hookRetry.Start();
+            Activate();
+            Keyboard.Focus(this);
             _service.SetVolume(_appSettings.Volume);
             _service.SetSpeed(_appSettings.Speed);
             Controls.SetVolume(_appSettings.Volume);
             Controls.SetSpeed(_appSettings.Speed);
             _service.ObserveProperty("playlist-pos", MpvFormat.Int64, PlaylistPosUserData);
             _service.ObserveProperty("pause", MpvFormat.String, PauseUserData);
+            _service.ObserveProperty("mute", MpvFormat.String, MuteUserData);
+            _service.ObserveProperty("speed", MpvFormat.Double, SpeedUserData);
             _service.PropertyChange += (_, e) => Dispatcher.BeginInvoke(() =>
             {
                 switch (e.ReplyUserData)
@@ -231,12 +201,24 @@ public partial class MainWindow : Window
                     case PauseUserData:
                         Controls.SetPlaying(!_service.IsPaused);
                         break;
+                    case MuteUserData:
+                        Controls.SetMuted(_service.IsMuted);
+                        break;
+                    case SpeedUserData:
+                        Controls.SetSpeed(_service.Speed);
+                        break;
                 }
             });
             _shortcuts = new KeyboardShortcuts(_service);
             _shortcuts.FullscreenRequested += (_, _) => Dispatcher.BeginInvoke(ToggleFullscreen);
             _shortcuts.PlaylistToggleRequested += (_, _) => Dispatcher.BeginInvoke(TogglePlaylist);
             _shortcuts.OpenFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseFile);
+            PlayerHost.KeyPressed += (_, key) =>
+            {
+                var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+                var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+                _shortcuts.Handle(key, ctrl, shift);
+            };
             _playback = new PlaybackController(_service, Controls, Dispatcher);
             _playback.Refresh();
             if (_pendingPath != null)
