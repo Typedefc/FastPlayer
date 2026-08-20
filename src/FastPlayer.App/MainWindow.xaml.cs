@@ -178,7 +178,7 @@ public partial class MainWindow : Window
         try
         {
             var libPath = Path.Combine(AppContext.BaseDirectory, "lib", "mpv-1.dll");
-            var service = await Task.Run(() => new MpvPlayerService(libPath));
+            var service = await Task.Run(() => new MpvPlayerService(libPath, App.SafeMode));
             _service = service;
             _service.FileLoaded += (_, _) => Dispatcher.BeginInvoke(() =>
             {
@@ -199,6 +199,7 @@ public partial class MainWindow : Window
             _events.LogMessage += (_, m) =>
             {
                 Debug.WriteLine($"[mpv] {m}");
+                App.Logger?.Info("mpv: " + m);
                 if (_service != null && _service.HardwareDecodingMode == "d3d11va" &&
                     (m.Contains("Failed to initialize", StringComparison.OrdinalIgnoreCase) ||
                      m.Contains("hardware decoder", StringComparison.OrdinalIgnoreCase) &&

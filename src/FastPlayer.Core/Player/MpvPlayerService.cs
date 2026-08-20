@@ -17,7 +17,7 @@ public sealed class MpvPlayerService : IDisposable
 
     public long ApiVersion { get; }
 
-    public MpvPlayerService(string libMpvPath)
+    public MpvPlayerService(string libMpvPath, bool safeMode = false)
     {
         _native = new MpvNative(libMpvPath);
         ApiVersion = _native.ClientApiVersion();
@@ -32,7 +32,8 @@ public sealed class MpvPlayerService : IDisposable
         if (WatchLaterDirectory != null)
             Set("watch-later-directory", WatchLaterDirectory);
 
-        ApplyDefaults();
+        if (!safeMode)
+            ApplyDefaults();
         RequestLogMessages();
 
         _eventThread = new Thread(EventLoop) { IsBackground = true, Name = "libmpv-event-loop" };
