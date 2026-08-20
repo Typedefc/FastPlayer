@@ -201,7 +201,7 @@ public sealed class MpvPlayerService : IDisposable
 
     public void SetVolume(double volume)
     {
-        Set("volume", volume.ToString("0"));
+        Set("volume", Math.Clamp(volume, 0, 100).ToString("0"));
     }
 
     public void ToggleMute()

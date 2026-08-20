@@ -210,10 +210,17 @@ public partial class MainWindow : Window
             _keyboardHook = new LowLevelKeyboardHook(new WindowInteropHelper(this).Handle, vk =>
                 Dispatcher.BeginInvoke(() =>
                 {
-                    var key = KeyInterop.KeyFromVirtualKey(vk);
-                    var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-                    var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-                    _shortcuts.Handle(key, ctrl, shift);
+                    try
+                    {
+                        var key = KeyInterop.KeyFromVirtualKey(vk);
+                        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+                        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+                        _shortcuts.Handle(key, ctrl, shift);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"[shortcut] {ex.Message}");
+                    }
                 }));
             _playback = new PlaybackController(_service, Controls, Dispatcher);
             _playback.Refresh();
