@@ -16,6 +16,13 @@ public enum MpvFormat
     ByteArray = 9
 }
 
+public static class MpvError
+{
+    public const int Success = 0;
+    public const int PropertyNotFound = -8;
+    public const int PropertyUnavailable = -10;
+}
+
 internal enum MpvEventId
 {
     None = 0,

@@ -31,6 +31,8 @@ public sealed class PlaybackController
         var position = _service.PositionSeconds;
         if (double.IsNaN(duration) || duration <= 0)
             duration = _controls.LastDuration;
+        if (double.IsNaN(position))
+            position = 0;
         _controls.SetTime(position, duration);
     }
 

@@ -280,6 +280,8 @@ public sealed class MpvPlayerService : IDisposable
     {
         var value = 0.0;
         var error = _native.GetPropertyDouble(_ctx, name, MpvFormat.Double, ref value);
+        if (IsUnavailable(error))
+            return double.NaN;
         _native.Check(error);
         return value;
     }
@@ -288,8 +290,15 @@ public sealed class MpvPlayerService : IDisposable
     {
         var value = 0L;
         var error = _native.GetPropertyLong(_ctx, name, MpvFormat.Int64, ref value);
+        if (IsUnavailable(error))
+            return 0;
         _native.Check(error);
         return value;
+    }
+
+    private static bool IsUnavailable(int error)
+    {
+        return error == MpvError.PropertyUnavailable || error == MpvError.PropertyNotFound;
     }
 
     public bool GetBoolean(string name)
