@@ -13,6 +13,7 @@ public partial class PlaylistPanel : System.Windows.Controls.UserControl
     public PlaylistPanel()
     {
         InitializeComponent();
+        LstPlaylist.ItemsSource = Items;
     }
 
     public Playlist Items { get; } = new();

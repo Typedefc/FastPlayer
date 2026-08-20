@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private KeyboardShortcuts? _shortcuts;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
+    private DispatcherTimer? _hoverTimer;
     private readonly SettingsService _settings;
     private readonly AppSettings _appSettings;
 
@@ -113,6 +114,26 @@ public partial class MainWindow : Window
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, InitPlayer);
+        _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _hoverTimer.Tick += (_, _) => UpdateControlBarVisibility();
+        _hoverTimer.Start();
+    }
+
+    private void UpdateControlBarVisibility()
+    {
+        if (_service == null || WindowState != WindowState.Normal && !Controls.IsVisibleNow)
+            return;
+        var pos = Mouse.GetPosition(this);
+        var inBottomZone = pos.Y >= ActualHeight - ControlBarRevealZone;
+        if (inBottomZone)
+        {
+            Controls.ShowControls();
+            _hideTimer.Stop();
+        }
+        else if (Controls.IsVisibleNow && !Controls.IsMouseOver)
+        {
+            _hideTimer.Start();
+        }
     }
 
     private void InitPlayer()
@@ -290,27 +311,6 @@ public partial class MainWindow : Window
                 OpenPaths(files);
         }
         e.Handled = true;
-    }
-
-    private void Window_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
-    {
-        if (_service == null)
-            return;
-        var pos = e.GetPosition(this);
-        if (pos.Y >= ActualHeight - ControlBarRevealZone)
-        {
-            Controls.ShowControls();
-            _hideTimer.Stop();
-        }
-        else if (Controls.IsVisibleNow && !Controls.IsMouseOver)
-        {
-            _hideTimer.Start();
-        }
-    }
-
-    private void Window_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
-    {
-        _hideTimer.Start();
     }
 
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

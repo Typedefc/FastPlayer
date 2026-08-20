@@ -48,6 +48,9 @@ public sealed class MpvPlayerService : IDisposable
         Set("ao", "wasapi");
         Set("rtsp-transport", "tcp");
         Set("correct-pts", "no");
+        Set("input-default-bindings", "no");
+        Set("input-builtin-bindings", "no");
+        Set("input-vo-keyboard", "no");
     }
 
     public static void ConfigureWatchLater(string directory)
