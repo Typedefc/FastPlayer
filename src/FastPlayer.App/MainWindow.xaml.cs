@@ -159,7 +159,7 @@ public partial class MainWindow : Window
             _shortcuts.FullscreenRequested += (_, _) => Dispatcher.BeginInvoke(ToggleFullscreen);
             _shortcuts.PlaylistToggleRequested += (_, _) => Dispatcher.BeginInvoke(TogglePlaylist);
             _shortcuts.OpenFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseFile);
-            _playback = new PlaybackController(_service, Controls);
+            _playback = new PlaybackController(_service, Controls, Dispatcher);
             _playback.Refresh();
             if (_pendingPath != null)
             {
