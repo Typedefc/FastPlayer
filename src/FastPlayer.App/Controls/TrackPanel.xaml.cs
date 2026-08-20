@@ -8,6 +8,7 @@ public partial class TrackPanel : System.Windows.Controls.UserControl
     public event EventHandler<string>? SubtitleFileRequested;
     public event EventHandler? CycleSubtitleRequested;
     public event EventHandler? CycleAudioRequested;
+    public event EventHandler<bool>? SubtitleScaleChanged;
 
     public TrackPanel()
     {
@@ -43,5 +44,15 @@ public partial class TrackPanel : System.Windows.Controls.UserControl
     private void BtnCycleAudio_Click(object sender, RoutedEventArgs e)
     {
         CycleAudioRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void BtnSubSmaller_Click(object sender, RoutedEventArgs e)
+    {
+        SubtitleScaleChanged?.Invoke(this, false);
+    }
+
+    private void BtnSubLarger_Click(object sender, RoutedEventArgs e)
+    {
+        SubtitleScaleChanged?.Invoke(this, true);
     }
 }

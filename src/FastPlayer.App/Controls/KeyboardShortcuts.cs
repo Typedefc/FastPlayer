@@ -96,6 +96,12 @@ public sealed class KeyboardShortcuts
             case Key.J:
                 SubtitleCycleRequested?.Invoke(this, EventArgs.Empty);
                 break;
+            case Key.OemOpenBrackets:
+                _service.SetSubtitleScale(_service.SubtitleScale - 0.2);
+                break;
+            case Key.OemCloseBrackets:
+                _service.SetSubtitleScale(_service.SubtitleScale + 0.2);
+                break;
             case Key.Oem3:
             case Key.D8:
                 if (shift)

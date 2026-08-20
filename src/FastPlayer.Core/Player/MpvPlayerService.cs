@@ -208,6 +208,26 @@ public sealed class MpvPlayerService : IDisposable
         }
     }
 
+    public void SetSubtitleMargin(double margin)
+    {
+        Set("sub-margin-y", margin.ToString("0.000"));
+    }
+
+    public void SetSubtitlePosition(double position)
+    {
+        Set("sub-pos", position.ToString("0"));
+    }
+
+    public void SetSubtitleBold(bool bold)
+    {
+        Set("sub-bold", bold ? "yes" : "no");
+    }
+
+    public void SetSubtitleBorderSize(double size)
+    {
+        Set("sub-border-size", size.ToString("0.000"));
+    }
+
     public int SubtitleTrackCount => (int)GetLong("track-list/count");
 
     public void CycleAudio()

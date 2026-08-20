@@ -141,6 +141,11 @@ public partial class MainWindow : Window
                 UpdateTrackStatus();
             }
         };
+        TrackPanel.SubtitleScaleChanged += (_, larger) =>
+        {
+            if (_service != null)
+                _service.SetSubtitleScale(_service.SubtitleScale + (larger ? 0.2 : -0.2));
+        };
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -207,6 +212,7 @@ public partial class MainWindow : Window
             Keyboard.Focus(this);
             _service.SetVolume(_appSettings.Volume);
             _service.SetSpeed(_appSettings.Speed);
+            _service.SetSubtitleScale(_appSettings.SubtitleScale);
             Controls.SetVolume(_appSettings.Volume);
             Controls.SetSpeed(_appSettings.Speed);
             _service.ObserveProperty("playlist-pos", MpvFormat.Int64, PlaylistPosUserData);
@@ -474,6 +480,7 @@ public partial class MainWindow : Window
         {
             _appSettings.Volume = _service.Volume;
             _appSettings.Speed = _service.Speed;
+            _appSettings.SubtitleScale = _service.SubtitleScale;
         }
         _appSettings.WindowWidth = Width;
         _appSettings.WindowHeight = Height;

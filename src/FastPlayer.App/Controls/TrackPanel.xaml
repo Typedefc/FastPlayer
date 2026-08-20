@@ -11,6 +11,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Text="字幕" Foreground="#DDDDDD" FontSize="13" Margin="0,0,0,6" />
         <Button x:Name="BtnAddSub" Grid.Row="1"
@@ -25,13 +26,23 @@
                 Click="BtnCycleSub_Click" />
         <TextBlock x:Name="TxtSubStatus" Grid.Row="3"
                    Text="无字幕" Foreground="#999999" FontSize="11" Margin="0,4,0,0" />
-        <TextBlock Grid.Row="4" Text="音频" Foreground="#DDDDDD" FontSize="13" Margin="0,12,0,6" />
-        <Button x:Name="BtnCycleAudio" Grid.Row="5"
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,8,0,0">
+            <Button x:Name="BtnSubSmaller" Content="A-" FontSize="12"
+                    Foreground="#DDDDDD" Background="#333333" BorderThickness="0"
+                    Padding="8,4" Margin="0,0,6,0"
+                    Click="BtnSubSmaller_Click" />
+            <Button x:Name="BtnSubLarger" Content="A+" FontSize="12"
+                    Foreground="#DDDDDD" Background="#333333" BorderThickness="0"
+                    Padding="8,4"
+                    Click="BtnSubLarger_Click" />
+        </StackPanel>
+        <TextBlock Grid.Row="5" Text="音频" Foreground="#DDDDDD" FontSize="13" Margin="0,12,0,6" />
+        <Button x:Name="BtnCycleAudio" Grid.Row="6"
                 Content="切换音频轨道 (#)" FontSize="12"
                 Foreground="#DDDDDD" Background="#333333" BorderThickness="0"
                 Padding="8,4" HorizontalAlignment="Left"
                 Click="BtnCycleAudio_Click" />
-        <TextBlock x:Name="TxtAudioStatus" Grid.Row="6"
+        <TextBlock x:Name="TxtAudioStatus" Grid.Row="7"
                    Text="无音频" Foreground="#999999" FontSize="11" Margin="0,4,0,0" />
     </Grid>
 </UserControl>
