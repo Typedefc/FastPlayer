@@ -39,7 +39,7 @@ internal static class Program
                 form.Show();
                 panelHwnd = panel.Handle;
                 ready.Set();
-                while (!done.Wait(50))
+                while (!done.Wait(1))
                     Application.DoEvents();
                 form.Close();
             }

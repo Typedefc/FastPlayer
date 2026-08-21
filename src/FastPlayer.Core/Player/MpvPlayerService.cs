@@ -43,7 +43,6 @@ public sealed class MpvPlayerService : IDisposable
     private void ApplyDefaults()
     {
         Set("hwdec", "d3d11va");
-        Set("video-sync", "display-resample");
         Set("keep-open", "no");
         Set("sub-auto", "fuzzy");
         Set("sub-ass-override", "force");
