@@ -383,7 +383,7 @@ public partial class MainWindow : Window
                         }
                         _service.SetVolume(_service.Volume + (delta > 0 ? 5 : -5));
                         Controls.SetVolume(_service.Volume);
-                        Osd.ShowVolume(_service.Volume);
+                        _service.ShowOsd(VolumeBar());
                     }
                 }));
             _playback = new PlaybackController(_service, Controls, Dispatcher);
@@ -713,6 +713,22 @@ public partial class MainWindow : Window
         return items;
     }
 
+    private static string FormatTime(double seconds)
+    {
+        if (seconds < 0 || double.IsNaN(seconds) || double.IsInfinity(seconds))
+            seconds = 0;
+        var t = TimeSpan.FromSeconds(seconds);
+        return t.TotalHours >= 1 ? t.ToString(@"hh\:mm\:ss") : t.ToString(@"mm\:ss");
+    }
+
+    private string VolumeBar()
+    {
+        var volume = Math.Clamp(_service?.Volume ?? 0, 0, 100);
+        var filled = (int)Math.Round(volume / 10.0);
+        var bar = new string('█', filled) + new string('·', 10 - filled);
+        return $"音量 {volume:0}%\n{bar}";
+    }
+
     private void ExecuteAction(ShortcutAction action)
     {
         if (_service == null)
@@ -732,47 +748,47 @@ public partial class MainWindow : Window
                 break;
             case ShortcutAction.SeekBackward5:
                 _service.SeekRelative(-5);
-                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
+                _service.ShowOsd($"◀ {FormatTime(_service.PositionSeconds)}");
                 break;
             case ShortcutAction.SeekForward5:
                 _service.SeekRelative(5);
-                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
+                _service.ShowOsd($"▶ {FormatTime(_service.PositionSeconds)}");
                 break;
             case ShortcutAction.SeekBackward30:
                 _service.SeekRelative(-30);
-                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
+                _service.ShowOsd($"◀ {FormatTime(_service.PositionSeconds)}");
                 break;
             case ShortcutAction.SeekForward30:
                 _service.SeekRelative(30);
-                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
+                _service.ShowOsd($"▶ {FormatTime(_service.PositionSeconds)}");
                 break;
             case ShortcutAction.SeekBackward600:
                 _service.SeekRelative(-600);
-                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
+                _service.ShowOsd($"◀ {FormatTime(_service.PositionSeconds)}");
                 break;
             case ShortcutAction.SeekForward600:
                 _service.SeekRelative(600);
-                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
+                _service.ShowOsd($"▶ {FormatTime(_service.PositionSeconds)}");
                 break;
             case ShortcutAction.VolumeUp:
                 _service.SetVolume(_service.Volume + 5);
-                Osd.ShowVolume(_service.Volume);
+                _service.ShowOsd(VolumeBar());
                 break;
             case ShortcutAction.VolumeDown:
                 _service.SetVolume(_service.Volume - 5);
-                Osd.ShowVolume(_service.Volume);
+                _service.ShowOsd(VolumeBar());
                 break;
             case ShortcutAction.Mute:
                 _service.ToggleMute();
                 Controls.SetMuted(_service.IsMuted);
-                Osd.ShowMessage(_service.IsMuted ? "已静音" : "取消静音");
+                _service.ShowOsd(_service.IsMuted ? "已静音" : "取消静音");
                 break;
             case ShortcutAction.Fullscreen:
                 ToggleFullscreen();
                 break;
             case ShortcutAction.CycleSpeed:
                 _service.CycleSpeed();
-                Osd.ShowMessage($"倍速 {_service.Speed:0.0}x");
+                _service.ShowOsd($"倍速 {_service.Speed:0.0}x");
                 break;
             case ShortcutAction.NextPlaylist:
                 _service.PlaylistNext();
@@ -783,27 +799,27 @@ public partial class MainWindow : Window
             case ShortcutAction.CycleSubtitle:
                 _service.CycleSubtitle();
                 UpdateTrackStatus();
-                Osd.ShowMessage(_service.CurrentSubtitleId, "字幕");
+                _service.ShowOsd($"字幕 {_service.CurrentSubtitleId}");
                 break;
             case ShortcutAction.LoadSubtitle:
                 ChooseSubtitleFile();
                 break;
             case ShortcutAction.SubtitleSmaller:
                 _service.SetSubtitleScale(_service.SubtitleScale - 0.2);
-                Osd.ShowMessage($"字幕 {_service.SubtitleScale:0.0}x");
+                _service.ShowOsd($"字幕 {_service.SubtitleScale:0.0}x");
                 break;
             case ShortcutAction.SubtitleLarger:
                 _service.SetSubtitleScale(_service.SubtitleScale + 0.2);
-                Osd.ShowMessage($"字幕 {_service.SubtitleScale:0.0}x");
+                _service.ShowOsd($"字幕 {_service.SubtitleScale:0.0}x");
                 break;
             case ShortcutAction.CycleAudio:
                 _service.CycleAudio();
                 UpdateTrackStatus();
-                Osd.ShowMessage(_service.CurrentAudioId, "音频");
+                _service.ShowOsd($"音频 {_service.CurrentAudioId}");
                 break;
             case ShortcutAction.Screenshot:
                 TakeScreenshot();
-                Osd.ShowMessage("已截图");
+                _service.ShowOsd("已截图");
                 break;
             case ShortcutAction.ShowInfo:
                 ShowInfoPanel();

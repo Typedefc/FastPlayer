@@ -255,6 +255,12 @@ public sealed class MpvPlayerService : IDisposable
         Command($"screenshot-to-file {Quote(path)}");
     }
 
+    public void ShowOsd(string text, double durationMs = 1500)
+    {
+        var escaped = text.Replace("\\", "").Replace("\"", "");
+        Command($"show-text {Quote("{\\an5}" + escaped)} {durationMs.ToString("0")}");
+    }
+
     public string HardwareDecoderName => GetString("hwdec-current");
 
     public void SetHardwareDecoding(string mode)
