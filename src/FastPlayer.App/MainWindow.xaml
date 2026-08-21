@@ -83,5 +83,7 @@
                                  Visibility="Collapsed" />
         </Grid>
         <controls:PlayerControls x:Name="Controls" Grid.Row="2" Visibility="Collapsed" />
+        <controls:OsdLayer x:Name="Osd" Grid.Row="1" Grid.RowSpan="2"
+                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
     </Grid>
 </Window>

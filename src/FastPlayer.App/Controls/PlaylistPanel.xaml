@@ -24,6 +24,13 @@
                  Foreground="{StaticResource BrushText}" FontSize="13"
                  HorizontalContentAlignment="Stretch"
                  MouseDoubleClick="LstPlaylist_MouseDoubleClick">
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="播放" Click="MenuPlay_Click" />
+                    <MenuItem Header="移除" Click="MenuRemove_Click" />
+                    <MenuItem Header="清空" Click="MenuClear_Click" />
+                </ContextMenu>
+            </ListBox.ContextMenu>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="Padding" Value="6,5" />

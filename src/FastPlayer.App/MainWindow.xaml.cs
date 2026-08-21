@@ -149,6 +149,20 @@ public partial class MainWindow : Window
         };
         PlaylistPanel.FileSelected += (_, path) => OpenFile(path);
         PlaylistPanel.FolderRequested += (_, _) => ChooseFolder();
+        PlaylistPanel.ItemRemoveRequested += (_, index) =>
+        {
+            if (_service == null || index < 0 || index >= PlaylistPanel.Items.Count)
+                return;
+            _service.PlaylistRemove(index);
+            PlaylistPanel.Items.RemoveAt(index);
+        };
+        PlaylistPanel.ClearRequested += (_, _) =>
+        {
+            if (_service == null)
+                return;
+            _service.PlaylistClear();
+            PlaylistPanel.Items.Clear();
+        };
         TopToolbar.OpenFileRequested += (_, _) => ChooseFile();
         TopToolbar.OpenFolderRequested += (_, _) => ChooseFolder();
         TopToolbar.PlayPauseRequested += (_, _) =>
@@ -369,6 +383,7 @@ public partial class MainWindow : Window
                         }
                         _service.SetVolume(_service.Volume + (delta > 0 ? 5 : -5));
                         Controls.SetVolume(_service.Volume);
+                        Osd.ShowVolume(_service.Volume);
                     }
                 }));
             _playback = new PlaybackController(_service, Controls, Dispatcher);
@@ -717,37 +732,47 @@ public partial class MainWindow : Window
                 break;
             case ShortcutAction.SeekBackward5:
                 _service.SeekRelative(-5);
+                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
                 break;
             case ShortcutAction.SeekForward5:
                 _service.SeekRelative(5);
+                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
                 break;
             case ShortcutAction.SeekBackward30:
                 _service.SeekRelative(-30);
+                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
                 break;
             case ShortcutAction.SeekForward30:
                 _service.SeekRelative(30);
+                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
                 break;
             case ShortcutAction.SeekBackward600:
                 _service.SeekRelative(-600);
+                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
                 break;
             case ShortcutAction.SeekForward600:
                 _service.SeekRelative(600);
+                Osd.ShowSeek(_service.PositionSeconds, _service.DurationSeconds);
                 break;
             case ShortcutAction.VolumeUp:
                 _service.SetVolume(_service.Volume + 5);
+                Osd.ShowVolume(_service.Volume);
                 break;
             case ShortcutAction.VolumeDown:
                 _service.SetVolume(_service.Volume - 5);
+                Osd.ShowVolume(_service.Volume);
                 break;
             case ShortcutAction.Mute:
                 _service.ToggleMute();
                 Controls.SetMuted(_service.IsMuted);
+                Osd.ShowMessage(_service.IsMuted ? "已静音" : "取消静音");
                 break;
             case ShortcutAction.Fullscreen:
                 ToggleFullscreen();
                 break;
             case ShortcutAction.CycleSpeed:
                 _service.CycleSpeed();
+                Osd.ShowMessage($"倍速 {_service.Speed:0.0}x");
                 break;
             case ShortcutAction.NextPlaylist:
                 _service.PlaylistNext();
@@ -758,22 +783,27 @@ public partial class MainWindow : Window
             case ShortcutAction.CycleSubtitle:
                 _service.CycleSubtitle();
                 UpdateTrackStatus();
+                Osd.ShowMessage(_service.CurrentSubtitleId, "字幕");
                 break;
             case ShortcutAction.LoadSubtitle:
                 ChooseSubtitleFile();
                 break;
             case ShortcutAction.SubtitleSmaller:
                 _service.SetSubtitleScale(_service.SubtitleScale - 0.2);
+                Osd.ShowMessage($"字幕 {_service.SubtitleScale:0.0}x");
                 break;
             case ShortcutAction.SubtitleLarger:
                 _service.SetSubtitleScale(_service.SubtitleScale + 0.2);
+                Osd.ShowMessage($"字幕 {_service.SubtitleScale:0.0}x");
                 break;
             case ShortcutAction.CycleAudio:
                 _service.CycleAudio();
                 UpdateTrackStatus();
+                Osd.ShowMessage(_service.CurrentAudioId, "音频");
                 break;
             case ShortcutAction.Screenshot:
                 TakeScreenshot();
+                Osd.ShowMessage("已截图");
                 break;
             case ShortcutAction.ShowInfo:
                 ShowInfoPanel();

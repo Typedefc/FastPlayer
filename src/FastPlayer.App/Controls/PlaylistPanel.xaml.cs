@@ -9,6 +9,8 @@ public partial class PlaylistPanel : System.Windows.Controls.UserControl
 {
     public event EventHandler<string>? FileSelected;
     public event EventHandler? FolderRequested;
+    public event EventHandler<int>? ItemRemoveRequested;
+    public event EventHandler? ClearRequested;
 
     public PlaylistPanel()
     {
@@ -38,5 +40,23 @@ public partial class PlaylistPanel : System.Windows.Controls.UserControl
     {
         if (LstPlaylist.SelectedItem is PlaylistItem item)
             FileSelected?.Invoke(this, item.Path);
+    }
+
+    private void MenuPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (LstPlaylist.SelectedItem is PlaylistItem item)
+            FileSelected?.Invoke(this, item.Path);
+    }
+
+    private void MenuRemove_Click(object sender, RoutedEventArgs e)
+    {
+        var index = LstPlaylist.SelectedIndex;
+        if (index >= 0 && index < Items.Count)
+            ItemRemoveRequested?.Invoke(this, index);
+    }
+
+    private void MenuClear_Click(object sender, RoutedEventArgs e)
+    {
+        ClearRequested?.Invoke(this, EventArgs.Empty);
     }
 }
