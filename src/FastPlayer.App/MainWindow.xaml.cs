@@ -44,6 +44,9 @@ public partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out POINT point);
 
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
     public MainWindow()
     {
         InitializeComponent();
@@ -319,9 +322,9 @@ public partial class MainWindow : Window
                     try
                     {
                         var key = KeyInterop.KeyFromVirtualKey(vk);
-                        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-                        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-                        var alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+                        var ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0;
+                        var shift = (GetAsyncKeyState(0x10) & 0x8000) != 0;
+                        var alt = (GetAsyncKeyState(0x12) & 0x8000) != 0;
                         _shortcuts.Execute(key, ctrl, shift, alt);
                     }
                     catch (Exception ex)
