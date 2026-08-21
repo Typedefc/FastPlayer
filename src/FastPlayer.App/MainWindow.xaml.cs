@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private PlaybackController? _playback;
     private ShortcutManager? _shortcuts;
     private LowLevelKeyboardHook? _keyboardHook;
+    private LowLevelMouseHook? _mouseHook;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
     private readonly DispatcherTimer _hideTopTimer;
@@ -175,6 +176,9 @@ public partial class MainWindow : Window
         TopToolbar.TrackToggleRequested += (_, _) => ToggleTrackPanel();
         TopToolbar.PlaylistToggleRequested += (_, _) => TogglePlaylist();
         TopToolbar.SettingsRequested += (_, _) => OpenSettings();
+        TitleBar.MinimizeRequested += (_, _) => WindowState = WindowState.Minimized;
+        TitleBar.MaximizeToggleRequested += (_, _) => ToggleMaximize();
+        TitleBar.CloseRequested += (_, _) => Close();
         TrackPanel.SubtitleFileRequested += (_, path) => _service?.AddSubtitleFile(path);
         TrackPanel.CycleSubtitleRequested += (_, _) =>
         {
@@ -247,6 +251,7 @@ public partial class MainWindow : Window
             {
                 TxtHint.Visibility = Visibility.Collapsed;
                 Title = _service.MediaTitle;
+                TitleBar.SetTitle(_service.MediaTitle);
                 Controls.SetPlaying(!_service.IsPaused);
                 TopToolbar.SetPlaying(!_service.IsPaused);
                 Controls.SetVolume(_service.Volume);
@@ -341,6 +346,17 @@ public partial class MainWindow : Window
                         Debug.WriteLine($"[shortcut] {ex.Message}");
                     }
                 }));
+            _mouseHook = new LowLevelMouseHook(new WindowInteropHelper(this).Handle, (_, _) =>
+                Dispatcher.BeginInvoke(() =>
+                {
+                    try
+                    {
+                        VideoContextMenu.PlacementTarget = RootGrid;
+                        VideoContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                        VideoContextMenu.IsOpen = true;
+                    }
+                    catch { }
+                }));
             _playback = new PlaybackController(_service, Controls, Dispatcher);
             _playback.Refresh();
             _sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
@@ -363,17 +379,38 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool _fullscreen;
+
     private void ToggleFullscreen()
     {
-        if (WindowState == WindowState.Normal)
+        _fullscreen = !_fullscreen;
+        WindowStyle = WindowStyle.None;
+        if (_fullscreen)
         {
             WindowState = WindowState.Maximized;
-            WindowStyle = WindowStyle.None;
+            TitleBar.Visibility = Visibility.Collapsed;
+            TopToolbar.Hide();
+            Controls.HideControls();
         }
         else
         {
-            WindowStyle = WindowStyle.SingleBorderWindow;
             WindowState = WindowState.Normal;
+            TitleBar.Visibility = Visibility.Visible;
+            TitleBar.SetMaximized(false);
+        }
+    }
+
+    private void ToggleMaximize()
+    {
+        if (WindowState == WindowState.Maximized)
+        {
+            WindowState = WindowState.Normal;
+            TitleBar.SetMaximized(false);
+        }
+        else
+        {
+            WindowState = WindowState.Maximized;
+            TitleBar.SetMaximized(true);
         }
     }
 
@@ -477,6 +514,49 @@ public partial class MainWindow : Window
         TrackPanel.Visibility = Visibility.Visible;
         PlaylistPanel.Visibility = Visibility.Collapsed;
     }
+
+    private void MenuOpenFile_Click(object sender, RoutedEventArgs e) => ChooseFile();
+
+    private void MenuOpenFolder_Click(object sender, RoutedEventArgs e) => ChooseFolder();
+
+    private void MenuPlayPause_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.PlayPause);
+
+    private void MenuStop_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.Stop);
+
+    private void MenuPrev_Click(object sender, RoutedEventArgs e) => _service?.PlaylistPrev();
+
+    private void MenuNext_Click(object sender, RoutedEventArgs e) => _service?.PlaylistNext();
+
+    private void MenuSpeed_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.MenuItem { Tag: string tag } && double.TryParse(tag, out var speed) && _service != null)
+        {
+            _service.SetSpeed(speed);
+            Controls.SetSpeed(_service.Speed);
+        }
+    }
+
+    private void MenuLoadSubtitle_Click(object sender, RoutedEventArgs e) => ChooseSubtitleFile();
+
+    private void MenuCycleSubtitle_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.CycleSubtitle);
+
+    private void MenuSubtitleLarger_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.SubtitleLarger);
+
+    private void MenuSubtitleSmaller_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.SubtitleSmaller);
+
+    private void MenuCycleAudio_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.CycleAudio);
+
+    private void MenuScreenshot_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.Screenshot);
+
+    private void MenuFullscreen_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.Fullscreen);
+
+    private void MenuInfo_Click(object sender, RoutedEventArgs e) => ShowInfoPanel();
+
+    private void MenuPlaylist_Click(object sender, RoutedEventArgs e) => TogglePlaylist();
+
+    private void MenuTrackPanel_Click(object sender, RoutedEventArgs e) => ToggleTrackPanel();
+
+    private void MenuSettings_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
     private void OpenSettings()
     {
@@ -801,6 +881,8 @@ public partial class MainWindow : Window
     {
         _keyboardHook?.Dispose();
         _keyboardHook = null;
+        _mouseHook?.Dispose();
+        _mouseHook = null;
         if (_service != null)
         {
             _appSettings.Volume = _service.Volume;

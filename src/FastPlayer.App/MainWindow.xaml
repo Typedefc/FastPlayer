@@ -1,32 +1,71 @@
 ﻿<Window x:Class="FastPlayer.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:FastPlayer.App"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:controls="clr-namespace:FastPlayer.App.Controls"
         Title="FastPlayer" Height="450" Width="800"
         WindowStartupLocation="CenterScreen"
         Background="Black"
+        WindowStyle="None"
         AllowDrop="True"
         Loaded="Window_Loaded"
         Closed="Window_Closed"
         DragOver="Window_DragOver"
         Drop="Window_Drop"
         PreviewKeyDown="Window_PreviewKeyDown">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="32" ResizeBorderThickness="6"
+                            GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="32" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <controls:TopToolbar x:Name="TopToolbar" Grid.Row="0"
-                             HorizontalAlignment="Left" VerticalAlignment="Top"
-                             Visibility="Collapsed" />
+        <controls:TitleBar x:Name="TitleBar" Grid.Row="0" />
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Grid Grid.Column="0">
+                <Grid.ContextMenu>
+                    <ContextMenu x:Name="VideoContextMenu">
+                        <MenuItem Header="打开文件…  " InputGestureText="Ctrl+O" Click="MenuOpenFile_Click" />
+                        <MenuItem Header="打开文件夹…" Click="MenuOpenFolder_Click" />
+                        <Separator />
+                        <MenuItem Header="播放/暂停" InputGestureText="空格" Click="MenuPlayPause_Click" />
+                        <MenuItem Header="停止" Click="MenuStop_Click" />
+                        <MenuItem Header="上一集" InputGestureText="Shift+P" Click="MenuPrev_Click" />
+                        <MenuItem Header="下一集" InputGestureText="N" Click="MenuNext_Click" />
+                        <MenuItem Header="倍速">
+                            <MenuItem Header="0.5x" Click="MenuSpeed_Click" Tag="0.5" />
+                            <MenuItem Header="1.0x" Click="MenuSpeed_Click" Tag="1.0" />
+                            <MenuItem Header="1.5x" Click="MenuSpeed_Click" Tag="1.5" />
+                            <MenuItem Header="2.0x" Click="MenuSpeed_Click" Tag="2.0" />
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="字幕">
+                            <MenuItem Header="加载字幕文件…" Click="MenuLoadSubtitle_Click" />
+                            <MenuItem Header="切换字幕轨道" InputGestureText="J" Click="MenuCycleSubtitle_Click" />
+                            <MenuItem Header="字幕变大" InputGestureText="]" Click="MenuSubtitleLarger_Click" />
+                            <MenuItem Header="字幕变小" InputGestureText="[" Click="MenuSubtitleSmaller_Click" />
+                        </MenuItem>
+                        <MenuItem Header="音频">
+                            <MenuItem Header="切换音频轨道" InputGestureText="#" Click="MenuCycleAudio_Click" />
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="截图" InputGestureText="S" Click="MenuScreenshot_Click" />
+                        <MenuItem Header="全屏" InputGestureText="F" Click="MenuFullscreen_Click" />
+                        <MenuItem Header="播放信息" InputGestureText="I" Click="MenuInfo_Click" />
+                        <Separator />
+                        <MenuItem Header="播放列表" InputGestureText="Ctrl+L" Click="MenuPlaylist_Click" />
+                        <MenuItem Header="字幕/音轨面板" InputGestureText="Ctrl+T" Click="MenuTrackPanel_Click" />
+                        <MenuItem Header="设置" InputGestureText="Ctrl+," Click="MenuSettings_Click" />
+                    </ContextMenu>
+                </Grid.ContextMenu>
                 <controls:PlayerHost x:Name="PlayerHost" />
                 <TextBlock x:Name="TxtHint"
                            Text="拖入视频或打开文件"
@@ -37,6 +76,10 @@
             <controls:PlaylistPanel x:Name="PlaylistPanel" Grid.Column="1"
                                     Visibility="Collapsed" />
             <controls:TrackPanel x:Name="TrackPanel" Grid.Column="1"
+                                 Visibility="Collapsed" />
+            <controls:TopToolbar x:Name="TopToolbar" Grid.Column="0"
+                                 HorizontalAlignment="Left" VerticalAlignment="Top"
+                                 Margin="4,4,0,0"
                                  Visibility="Collapsed" />
         </Grid>
         <controls:PlayerControls x:Name="Controls" Grid.Row="2" Visibility="Collapsed" />
