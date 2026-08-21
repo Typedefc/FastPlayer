@@ -33,6 +33,8 @@ public partial class MainWindow : Window
     private DispatcherTimer? _hoverTimer;
     private readonly SettingsService _settings;
     private readonly AppSettings _appSettings;
+    private SessionService? _session;
+    private DispatcherTimer? _sessionTimer;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
@@ -63,6 +65,7 @@ public partial class MainWindow : Window
             "FastPlayer");
         _settings = new SettingsService(dataDir);
         _appSettings = _settings.Load();
+        _session = new SessionService(dataDir);
         RestoreWindowState();
         if (App.StartupFile is string file)
             _pendingPath = file;
@@ -250,6 +253,12 @@ public partial class MainWindow : Window
                 Controls.SetMuted(_service.IsMuted);
                 Controls.SetSpeed(_service.Speed);
                 UpdateTrackStatus();
+                if (_sessionPendingPosition >= 0)
+                {
+                    var seek = _sessionPendingPosition;
+                    _sessionPendingPosition = -1;
+                    _service.Seek(seek);
+                }
             });
             _events = new PlayerEvents(_service);
             _events.EndFile += (_, _) => Dispatcher.BeginInvoke(() =>
@@ -334,10 +343,17 @@ public partial class MainWindow : Window
                 }));
             _playback = new PlaybackController(_service, Controls, Dispatcher);
             _playback.Refresh();
+            _sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            _sessionTimer.Tick += (_, _) => SaveSessionSnapshot();
+            _sessionTimer.Start();
             if (_pendingPath != null)
             {
                 OpenFile(_pendingPath);
                 _pendingPath = null;
+            }
+            else
+            {
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, CheckSessionRestore);
             }
         }
         catch (Exception ex)
@@ -690,6 +706,75 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private double _sessionPendingPosition = -1;
+
+    private void SaveSessionSnapshot()
+    {
+        if (_service == null || _session == null)
+            return;
+        var snapshot = new SessionSnapshot();
+        foreach (var item in PlaylistPanel.Items)
+            snapshot.Playlist.Add(item.Path);
+        snapshot.CurrentIndex = _service.PlaylistPosition >= 0 ? _service.PlaylistPosition : -1;
+        snapshot.Position = _service.PositionSeconds;
+        snapshot.Volume = _service.Volume;
+        snapshot.Speed = _service.Speed;
+        snapshot.SubtitleTrackId = _service.CurrentSubtitleId;
+        snapshot.AudioTrackId = _service.CurrentAudioId;
+        snapshot.WindowWidth = Width;
+        snapshot.WindowHeight = Height;
+        snapshot.WindowLeft = Left;
+        snapshot.WindowTop = Top;
+        _session.Save(snapshot);
+    }
+
+    private void CheckSessionRestore()
+    {
+        if (_session?.Load() is not SessionSnapshot snapshot || !snapshot.IsValid)
+        {
+            _session?.Clear();
+            return;
+        }
+        var choice = System.Windows.MessageBox.Show(this,
+            "检测到上次播放会话，是否恢复播放列表和进度？",
+            "FastPlayer", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (choice == MessageBoxResult.Yes)
+            RestoreSession(snapshot);
+        else
+            _session.Clear();
+    }
+
+    private void RestoreSession(SessionSnapshot snapshot)
+    {
+        if (_service == null)
+            return;
+        _sessionPendingPosition = snapshot.Position;
+        _service.PlaylistClear();
+        PlaylistPanel.Items.Clear();
+        foreach (var path in snapshot.Playlist)
+        {
+            PlaylistPanel.Items.Add(new PlaylistItem(path));
+            _service.PlaylistAdd(path);
+        }
+        PlaylistPanel.SetCurrent(snapshot.CurrentIndex);
+        _service.PlaylistPlayIndex(snapshot.CurrentIndex);
+        _service.SetVolume(snapshot.Volume);
+        _service.SetSpeed(snapshot.Speed);
+        if (!string.IsNullOrEmpty(snapshot.SubtitleTrackId))
+            _service.Set("sid", snapshot.SubtitleTrackId);
+        if (!string.IsNullOrEmpty(snapshot.AudioTrackId))
+            _service.Set("aid", snapshot.AudioTrackId);
+        if (!double.IsNaN(snapshot.WindowLeft) && !double.IsNaN(snapshot.WindowTop))
+        {
+            Width = snapshot.WindowWidth;
+            Height = snapshot.WindowHeight;
+            Left = snapshot.WindowLeft;
+            Top = snapshot.WindowTop;
+        }
+        Controls.SetVolume(snapshot.Volume);
+        Controls.SetSpeed(snapshot.Speed);
+    }
+
     private void Window_Closed(object? sender, EventArgs e)
     {
         _keyboardHook?.Dispose();
@@ -709,6 +794,8 @@ public partial class MainWindow : Window
         }
         _appSettings.Shortcuts = SaveShortcutBindings();
         _settings.Save(_appSettings);
+        _sessionTimer?.Stop();
+        SaveSessionSnapshot();
         _service?.Dispose();
         _service = null;
     }
