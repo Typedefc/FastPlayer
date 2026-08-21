@@ -16,6 +16,8 @@ internal static class Program
         var video = Path.GetFullPath(args[0]);
         var libPath = Path.GetFullPath(@"lib\mpv-1.dll");
         var seconds = args.Length > 1 ? int.Parse(args[1]) : 15;
+        var hwdec = args.Length > 2 ? args[2] : null;
+        var extraOptions = args.Skip(3).ToList();
 
         if (!File.Exists(libPath) || !File.Exists(video))
         {
@@ -54,6 +56,14 @@ internal static class Program
 
         var self = Process.GetCurrentProcess();
         using var service = new MpvPlayerService(libPath);
+        if (hwdec != null)
+            service.Set("hwdec", hwdec);
+        foreach (var opt in extraOptions)
+        {
+            var idx = opt.IndexOf('=');
+            if (idx > 0)
+                service.Set(opt.Substring(0, idx), opt.Substring(idx + 1));
+        }
         service.Embed(panelHwnd);
         var loaded = false;
         service.FileLoaded += (_, _) => loaded = true;
