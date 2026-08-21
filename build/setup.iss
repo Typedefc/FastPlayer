@@ -1,6 +1,6 @@
-; FastPlayer 安装脚本（Inno Setup 6）
-; 用法：安装 Inno Setup 6 后，用 ISCC.exe 编译本脚本
-; ISCC "E:\DIY\player\build\setup.iss"
+; FastPlayer 安装脚本（Inno Setup 6/7 均可编译）
+; 用法：.opencode-downloads\tools\innosetup\ISCC.exe "E:\DIY\player\build\setup.iss"
+; 前置：先 dotnet build -c Release（打包 bin\Release\net8.0-windows）
 
 #define MyAppName "FastPlayer"
 #define MyAppVersion "1.0.0"
@@ -13,7 +13,7 @@ AppId={{8E1F4A2C-5B3D-4A6E-9C2D-7F5A1E0B8C3D}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\FastPlayer
+DefaultDirName={userpf}\FastPlayer
 DefaultGroupName=FastPlayer
 OutputDir={#OutputDir}
 OutputBaseFilename=FastPlayerSetup
@@ -21,6 +21,7 @@ Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+PrivilegesRequired=lowest
 SetupIconFile=E:\DIY\player\src\FastPlayer.App\Assets.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 

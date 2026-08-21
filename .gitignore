@@ -489,6 +489,7 @@ tools/
 # icon build intermediates (final icon is src/FastPlayer.App/Assets.ico)
 build/*.png
 build/*.ico
+build/output/
 
 # un-ignore FastPlayer.App project dir (matched by *.app rule above)
 !src/FastPlayer.App/
