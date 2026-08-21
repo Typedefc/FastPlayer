@@ -125,11 +125,11 @@ public partial class MainWindow : Window
                 Controls.SetVolume(_service.Volume);
             }
         };
-        Controls.SpeedClicked += (_, _) =>
+        Controls.SpeedSelected += (_, speed) =>
         {
             if (_service != null)
             {
-                _service.CycleSpeed();
+                _service.SetSpeed(speed);
                 Controls.SetSpeed(_service.Speed);
             }
         };
@@ -346,16 +346,30 @@ public partial class MainWindow : Window
                         Debug.WriteLine($"[shortcut] {ex.Message}");
                     }
                 }));
-            _mouseHook = new LowLevelMouseHook(new WindowInteropHelper(this).Handle, (_, _) =>
-                Dispatcher.BeginInvoke(() =>
-                {
-                    try
+            _mouseHook = new LowLevelMouseHook(new WindowInteropHelper(this).Handle,
+                onRightClick: (_, _) =>
+                    Dispatcher.BeginInvoke(() =>
                     {
-                        VideoContextMenu.PlacementTarget = RootGrid;
-                        VideoContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-                        VideoContextMenu.IsOpen = true;
+                        try
+                        {
+                            VideoContextMenu.PlacementTarget = RootGrid;
+                            VideoContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                            VideoContextMenu.IsOpen = true;
+                        }
+                        catch { }
+                    }),
+                onWheel: delta => Dispatcher.BeginInvoke(() =>
+                {
+                    if (_service != null)
+                    {
+                        if (_service.IsMuted)
+                        {
+                            _service.Unmute();
+                            Controls.SetMuted(_service.IsMuted);
+                        }
+                        _service.SetVolume(_service.Volume + (delta > 0 ? 5 : -5));
+                        Controls.SetVolume(_service.Volume);
                     }
-                    catch { }
                 }));
             _playback = new PlaybackController(_service, Controls, Dispatcher);
             _playback.Refresh();

@@ -10,12 +10,13 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
     private bool _draggingProgress;
     private double _lastPosition;
     private double _lastDuration;
+    private double _lastVolume = 100;
     private bool _suppressProgressEvents;
 
     public event EventHandler? PlayPauseClicked;
     public event EventHandler? StopClicked;
     public event EventHandler? MuteClicked;
-    public event EventHandler? SpeedClicked;
+    public event EventHandler<double>? SpeedSelected;
     public event EventHandler? FullscreenClicked;
     public event EventHandler<double>? SeekRequested;
     public event EventHandler<double>? VolumeChanged;
@@ -25,8 +26,33 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
         InitializeComponent();
         SldVolume.ValueChanged += SldVolume_ValueChanged;
         SldProgress.ValueChanged += SldProgress_ValueChanged;
-        SldProgress.PreviewMouseLeftButtonDown += (_, _) => _draggingProgress = true;
+        SldProgress.PreviewMouseLeftButtonDown += (_, _) =>
+        {
+            _draggingProgress = true;
+            ShowProgressTip();
+        };
         SldProgress.PreviewMouseLeftButtonUp += SldProgress_PreviewMouseLeftButtonUp;
+        SldProgress.MouseMove += SldProgress_MouseMove;
+        SldProgress.MouseLeave += (_, _) => ProgressTip.Visibility = Visibility.Collapsed;
+    }
+
+    private void SldProgress_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (SldProgress.ActualWidth <= 0)
+            return;
+        var pos = e.GetPosition(SldProgress);
+        var ratio = Math.Clamp(pos.X / SldProgress.ActualWidth, 0, 1);
+        var time = ratio * SldProgress.Maximum;
+        TxtProgressTip.Text = Format(time);
+        var tipX = pos.X - ProgressTip.ActualWidth / 2;
+        ProgressTip.Margin = new Thickness(Math.Max(0, tipX), 2, 0, 0);
+        if (_draggingProgress || !ProgressTip.IsVisible)
+            ProgressTip.Visibility = Visibility.Visible;
+    }
+
+    private void ShowProgressTip()
+    {
+        ProgressTip.Visibility = Visibility.Visible;
     }
 
     public bool IsVisibleNow => Visibility == Visibility.Visible;
@@ -62,15 +88,18 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
 
     public void SetVolume(double volume)
     {
+        _lastVolume = volume;
         if (_muted)
             return;
         SldVolume.Value = volume;
     }
 
-    public void SetMuted(bool muted)
+    public void SetMuted(bool muted, bool restoreVolume = false)
     {
         _muted = muted;
         TxtMuteIcon.Text = muted ? "\uE74F" : "\uE767";
+        if (restoreVolume && !muted)
+            SldVolume.Value = _lastVolume;
     }
 
     public void SetSpeed(double speed)
@@ -110,7 +139,15 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
 
     private void BtnSpeed_Click(object sender, RoutedEventArgs e)
     {
-        SpeedClicked?.Invoke(this, EventArgs.Empty);
+        SpeedMenu.PlacementTarget = BtnSpeed;
+        SpeedMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        SpeedMenu.IsOpen = true;
+    }
+
+    private void SpeedMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.MenuItem { Tag: string tag } && double.TryParse(tag, out var speed))
+            SpeedSelected?.Invoke(this, speed);
     }
 
     private void BtnFullscreen_Click(object sender, RoutedEventArgs e)

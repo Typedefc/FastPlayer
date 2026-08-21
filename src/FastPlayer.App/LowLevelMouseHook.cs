@@ -6,16 +6,19 @@ public sealed class LowLevelMouseHook : IDisposable
 {
     private const int WhMouseLl = 14;
     private const int WmRButtonUp = 0x0205;
+    private const int WmMouseWheel = 0x020A;
 
     private readonly IntPtr _targetHwnd;
-    private readonly Action<int, int> _onRightClick;
+    private readonly Action<int, int>? _onRightClick;
+    private readonly Action<int>? _onWheel;
     private HookProcDelegate? _proc;
     private IntPtr _hookId;
 
-    public LowLevelMouseHook(IntPtr targetHwnd, Action<int, int> onRightClick)
+    public LowLevelMouseHook(IntPtr targetHwnd, Action<int, int>? onRightClick = null, Action<int>? onWheel = null)
     {
         _targetHwnd = targetHwnd;
         _onRightClick = onRightClick;
+        _onWheel = onWheel;
         _proc = HookCallback;
         var module = GetModuleHandle(null);
         _hookId = SetWindowsHookEx(WhMouseLl, _proc, module, 0);
@@ -25,11 +28,22 @@ public sealed class LowLevelMouseHook : IDisposable
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && wParam == (IntPtr)WmRButtonUp)
+        if (nCode >= 0)
         {
+            if (GetForegroundWindow() != _targetHwnd)
+                return CallNextHookEx(_hookId, nCode, wParam, lParam);
+
             var info = Marshal.PtrToStructure<MsLlHookStruct>(lParam);
-            if (GetForegroundWindow() == _targetHwnd)
-                _onRightClick(info.PtX, info.PtY);
+            if (wParam == (IntPtr)WmRButtonUp)
+            {
+                _onRightClick?.Invoke(info.PtX, info.PtY);
+            }
+            else if (wParam == (IntPtr)WmMouseWheel)
+            {
+                var delta = (short)(info.MouseData >> 16);
+                if (delta != 0)
+                    _onWheel?.Invoke(delta);
+            }
         }
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
     }

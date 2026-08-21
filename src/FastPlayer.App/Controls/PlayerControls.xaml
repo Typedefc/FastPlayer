@@ -7,13 +7,20 @@
              MouseLeave="Control_MouseLeave">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="14" />
+            <RowDefinition Height="24" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Slider x:Name="SldProgress" Grid.Row="0"
-                Style="{StaticResource SliderStyle}"
-                Minimum="0" Maximum="1" Value="0"
-                VerticalAlignment="Center" Margin="8,0" />
+        <Grid Grid.Row="0">
+            <Border x:Name="ProgressTip" Height="20" MinWidth="42" CornerRadius="4"
+                    Background="#E6323232" Padding="6,2"
+                    Visibility="Collapsed" IsHitTestVisible="False"
+                    HorizontalAlignment="Left" VerticalAlignment="Top">
+                <TextBlock x:Name="TxtProgressTip" Text="00:00" FontSize="11" Foreground="White" />
+            </Border>
+            <Slider x:Name="SldProgress" VerticalAlignment="Bottom" Height="16"
+                    Style="{StaticResource SliderStyle}"
+                    Minimum="0" Maximum="1" Value="0" Margin="8,0" />
+        </Grid>
         <Grid Grid.Row="1" Margin="10,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -45,7 +52,19 @@
 
             <Button x:Name="BtnSpeed" Grid.Column="4"
                     Style="{StaticResource IconButtonStyle}"
-                    Width="46" Height="32" ToolTip="倍速 (L)" Click="BtnSpeed_Click">
+                    Width="46" Height="32" ToolTip="倍速"
+                    ContextMenuService.IsEnabled="False"
+                    Click="BtnSpeed_Click">
+                <Button.ContextMenu>
+                    <ContextMenu x:Name="SpeedMenu">
+                        <MenuItem Header="0.5x" Click="SpeedMenu_Click" Tag="0.5" />
+                        <MenuItem Header="0.75x" Click="SpeedMenu_Click" Tag="0.75" />
+                        <MenuItem Header="1.0x" Click="SpeedMenu_Click" Tag="1.0" />
+                        <MenuItem Header="1.25x" Click="SpeedMenu_Click" Tag="1.25" />
+                        <MenuItem Header="1.5x" Click="SpeedMenu_Click" Tag="1.5" />
+                        <MenuItem Header="2.0x" Click="SpeedMenu_Click" Tag="2.0" />
+                    </ContextMenu>
+                </Button.ContextMenu>
                 <TextBlock x:Name="TxtSpeed" FontSize="12" Text="1.0x" />
             </Button>
             <Button x:Name="BtnMute" Grid.Column="5"
