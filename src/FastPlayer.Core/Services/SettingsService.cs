@@ -14,6 +14,7 @@ public sealed class AppSettings
     public double WindowHeight { get; set; } = 450;
     public double WindowLeft { get; set; } = double.NaN;
     public double WindowTop { get; set; } = double.NaN;
+    public List<ShortcutConfigItem>? Shortcuts { get; set; }
 }
 
 public sealed class SettingsService

@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using FastPlayer.App.Controls;
 using FastPlayer.App.Models;
 using FastPlayer.App.Player;
+using FastPlayer.App.Shortcuts;
 using FastPlayer.Core.Player;
 using FastPlayer.Core.Services;
 
@@ -24,7 +25,7 @@ public partial class MainWindow : Window
     private MpvPlayerService? _service;
     private PlayerEvents? _events;
     private PlaybackController? _playback;
-    private KeyboardShortcuts? _shortcuts;
+    private ShortcutManager? _shortcuts;
     private LowLevelKeyboardHook? _keyboardHook;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
@@ -300,25 +301,18 @@ public partial class MainWindow : Window
                         break;
                 }
             });
-            _shortcuts = new KeyboardShortcuts(_service);
-            _shortcuts.FullscreenRequested += (_, _) => Dispatcher.BeginInvoke(ToggleFullscreen);
-            _shortcuts.PlaylistToggleRequested += (_, _) => Dispatcher.BeginInvoke(TogglePlaylist);
-            _shortcuts.OpenFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseFile);
-            _shortcuts.SubtitleCycleRequested += (_, _) =>
+            _shortcuts = new ShortcutManager(LoadShortcutBindings());
+            _shortcuts.ActionInvoked += (_, action) => Dispatcher.BeginInvoke(() =>
             {
-                _service.CycleSubtitle();
-                UpdateTrackStatus();
-            };
-            _shortcuts.AudioCycleRequested += (_, _) =>
-            {
-                _service.CycleAudio();
-                UpdateTrackStatus();
-            };
-            _shortcuts.SubtitleFileRequested += (_, _) => Dispatcher.BeginInvoke(ChooseSubtitleFile);
-            _shortcuts.ScreenshotRequested += (_, _) => TakeScreenshot();
-            _shortcuts.InfoRequested += (_, _) => Dispatcher.BeginInvoke(ShowInfoPanel);
-            _shortcuts.TrackPanelToggleRequested += (_, _) => Dispatcher.BeginInvoke(ToggleTrackPanel);
-            _shortcuts.SettingsRequested += (_, _) => Dispatcher.BeginInvoke(OpenSettings);
+                try
+                {
+                    ExecuteAction(action);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[shortcut] {ex.Message}");
+                }
+            });
             _keyboardHook = new LowLevelKeyboardHook(new WindowInteropHelper(this).Handle, vk =>
                 Dispatcher.BeginInvoke(() =>
                 {
@@ -327,7 +321,8 @@ public partial class MainWindow : Window
                         var key = KeyInterop.KeyFromVirtualKey(vk);
                         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
                         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-                        _shortcuts.Handle(key, ctrl, shift);
+                        var alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+                        _shortcuts.Execute(key, ctrl, shift, alt);
                     }
                     catch (Exception ex)
                     {
@@ -466,7 +461,7 @@ public partial class MainWindow : Window
 
     private void OpenSettings()
     {
-        var window = new SettingsWindow(_appSettings)
+        var window = new SettingsWindow(_appSettings, _shortcuts!)
         {
             Owner = this
         };
@@ -549,6 +544,142 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private List<ShortcutBinding>? LoadShortcutBindings()
+    {
+        if (_appSettings.Shortcuts is not { Count: > 0 } items)
+            return null;
+        var list = new List<ShortcutBinding>();
+        foreach (var item in items)
+        {
+            if (Enum.TryParse<ShortcutAction>(item.Action, out var action))
+            {
+                list.Add(new ShortcutBinding
+                {
+                    Action = action,
+                    Key = (Key)item.Key,
+                    Ctrl = item.Ctrl,
+                    Shift = item.Shift,
+                    Alt = item.Alt
+                });
+            }
+        }
+        return list.Count > 0 ? list : null;
+    }
+
+    private List<ShortcutConfigItem>? SaveShortcutBindings()
+    {
+        if (_shortcuts == null)
+            return null;
+        var items = new List<ShortcutConfigItem>();
+        foreach (var b in _shortcuts.Bindings)
+        {
+            items.Add(new ShortcutConfigItem
+            {
+                Action = b.Action.ToString(),
+                Key = (int)b.Key,
+                Ctrl = b.Ctrl,
+                Shift = b.Shift,
+                Alt = b.Alt
+            });
+        }
+        return items;
+    }
+
+    private void ExecuteAction(ShortcutAction action)
+    {
+        if (_service == null)
+            return;
+        switch (action)
+        {
+            case ShortcutAction.PlayPause:
+                _service.TogglePause();
+                Controls.SetPlaying(!_service.IsPaused);
+                TopToolbar.SetPlaying(!_service.IsPaused);
+                break;
+            case ShortcutAction.Stop:
+                _service.Pause();
+                _service.Seek(0);
+                Controls.SetPlaying(false);
+                TopToolbar.SetPlaying(false);
+                break;
+            case ShortcutAction.SeekBackward5:
+                _service.SeekRelative(-5);
+                break;
+            case ShortcutAction.SeekForward5:
+                _service.SeekRelative(5);
+                break;
+            case ShortcutAction.SeekBackward30:
+                _service.SeekRelative(-30);
+                break;
+            case ShortcutAction.SeekForward30:
+                _service.SeekRelative(30);
+                break;
+            case ShortcutAction.SeekBackward600:
+                _service.SeekRelative(-600);
+                break;
+            case ShortcutAction.SeekForward600:
+                _service.SeekRelative(600);
+                break;
+            case ShortcutAction.VolumeUp:
+                _service.SetVolume(_service.Volume + 5);
+                break;
+            case ShortcutAction.VolumeDown:
+                _service.SetVolume(_service.Volume - 5);
+                break;
+            case ShortcutAction.Mute:
+                _service.ToggleMute();
+                Controls.SetMuted(_service.IsMuted);
+                break;
+            case ShortcutAction.Fullscreen:
+                ToggleFullscreen();
+                break;
+            case ShortcutAction.CycleSpeed:
+                _service.CycleSpeed();
+                break;
+            case ShortcutAction.NextPlaylist:
+                _service.PlaylistNext();
+                break;
+            case ShortcutAction.PrevPlaylist:
+                _service.PlaylistPrev();
+                break;
+            case ShortcutAction.CycleSubtitle:
+                _service.CycleSubtitle();
+                UpdateTrackStatus();
+                break;
+            case ShortcutAction.LoadSubtitle:
+                ChooseSubtitleFile();
+                break;
+            case ShortcutAction.SubtitleSmaller:
+                _service.SetSubtitleScale(_service.SubtitleScale - 0.2);
+                break;
+            case ShortcutAction.SubtitleLarger:
+                _service.SetSubtitleScale(_service.SubtitleScale + 0.2);
+                break;
+            case ShortcutAction.CycleAudio:
+                _service.CycleAudio();
+                UpdateTrackStatus();
+                break;
+            case ShortcutAction.Screenshot:
+                TakeScreenshot();
+                break;
+            case ShortcutAction.ShowInfo:
+                ShowInfoPanel();
+                break;
+            case ShortcutAction.OpenFile:
+                ChooseFile();
+                break;
+            case ShortcutAction.TogglePlaylist:
+                TogglePlaylist();
+                break;
+            case ShortcutAction.ToggleTrackPanel:
+                ToggleTrackPanel();
+                break;
+            case ShortcutAction.Settings:
+                OpenSettings();
+                break;
+        }
+    }
+
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (_keyboardHook == null || _shortcuts == null)
@@ -573,6 +704,7 @@ public partial class MainWindow : Window
             _appSettings.WindowLeft = Left;
             _appSettings.WindowTop = Top;
         }
+        _appSettings.Shortcuts = SaveShortcutBindings();
         _settings.Save(_appSettings);
         _service?.Dispose();
         _service = null;

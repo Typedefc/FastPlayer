@@ -36,6 +36,11 @@
                   HorizontalAlignment="Left"
                   Foreground="{StaticResource BrushText}" />
 
+        <Button x:Name="BtnShortcuts" Grid.Row="3" Grid.Column="0"
+                Content="快捷键设置…" Style="{StaticResource ToolbarButtonStyle}"
+                HorizontalAlignment="Left" Margin="0,16,0,0"
+                Click="BtnShortcuts_Click" />
+
         <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
                     Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
             <Button x:Name="BtnOk" Content="确定" Width="80" Margin="0,0,8,0"
