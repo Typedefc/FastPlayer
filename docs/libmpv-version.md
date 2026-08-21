@@ -23,3 +23,4 @@
 9. **默认 `ao=wasapi`（2026-08-19）**：本构建默认尝试 openal 且无 openal-soft.dll 时直接失败；显式设 wasapi。无音频端点机器（实测 WASAPI 报 "There are no playback devices available"）会无声音但视频正常，属环境限制。
 10. **默认 `correct-pts=no`（2026-08-19）**：无 PTS 的 RTSP 直播流（实测 Giec 摄像头 "No video PTS! Making something up" + "Invalid video timestamp: 0.000000 -> 0.000000"，首帧后画面冻结）在默认 PTS 修正逻辑下逐帧被丢；设 correct-pts=no 后帧正常流动（vfps=20），VOD 无回归（SmokeTest 全绿）。
 11. **实测坑（2026-08-19）**：libmpv 事件线程初始化完成后，播放中用 `mpv_command "set vo xxx"` 会报 "Video output default not found!" —— vo 只能在初始化前设置；本封装不设置 vo，用默认（gpu/d3d11）。`video-frame-count` 等 stats 属性在本构建中不可查询（property unavailable），呈现验证需用 time-pos/video-pts。
+12. **弃用 `video-sync=display-resample`（2026-08-21）**：《开发文档》§5.4 推荐 display-resample，但实测在嵌入式（--wid）窗口模式下 mpv 检测到的显示刷新率错误（约 26Hz），导致 60fps 视频被重采样慢播约 2.3 倍（4K 60fps 样本 played 3.0s in 7s wall；软） ；改回默认 `video-sync=audio` 后实时（7.0s in 7s）。故删除该默认值，音频主时钟 + 默认 video-sync。30fps 及普通内容无回归（SmokeTest/MatrixTest 全绿）。
