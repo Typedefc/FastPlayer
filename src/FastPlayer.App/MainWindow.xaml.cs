@@ -257,7 +257,7 @@ public partial class MainWindow : Window
                 {
                     var seek = _sessionPendingPosition;
                     _sessionPendingPosition = -1;
-                    _service.Seek(seek);
+                    _ = DelaySeekAsync(seek);
                 }
             });
             _events = new PlayerEvents(_service);
@@ -708,6 +708,27 @@ public partial class MainWindow : Window
 
     private double _sessionPendingPosition = -1;
 
+    private async Task DelaySeekAsync(double seek)
+    {
+        if (_service == null || seek < 0)
+            return;
+        for (var i = 0; i < 50 && _service != null; i++)
+        {
+            var pos = _service.PositionSeconds;
+            if (!double.IsNaN(pos) && pos > 0.1)
+                break;
+            await Task.Delay(100);
+        }
+        if (_service != null)
+        {
+            var duration = _service.DurationSeconds;
+            var target = (!double.IsNaN(duration) && duration > 1 && seek > duration - 1)
+                ? duration - 1
+                : seek;
+            _service.Seek(target);
+        }
+    }
+
     private void SaveSessionSnapshot()
     {
         if (_service == null || _session == null)
@@ -757,6 +778,7 @@ public partial class MainWindow : Window
             _service.PlaylistAdd(path);
         }
         PlaylistPanel.SetCurrent(snapshot.CurrentIndex);
+        PlaylistPanel.Visibility = Visibility.Visible;
         _service.PlaylistPlayIndex(snapshot.CurrentIndex);
         _service.SetVolume(snapshot.Volume);
         _service.SetSpeed(snapshot.Speed);
