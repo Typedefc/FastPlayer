@@ -486,5 +486,9 @@ tests/samples/
 tools/
 .opencode-downloads/
 
+# icon build intermediates (final icon is src/FastPlayer.App/Assets.ico)
+build/*.png
+build/*.ico
+
 # un-ignore FastPlayer.App project dir (matched by *.app rule above)
 !src/FastPlayer.App/

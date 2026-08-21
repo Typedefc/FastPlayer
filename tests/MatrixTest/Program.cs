@@ -69,13 +69,13 @@ internal static class Program
             service.FileLoaded += (_, _) => loaded = true;
             service.LoadFile(file);
             WaitUntil(() => loaded, 15000, $"{name}: load");
-
-            Thread.Sleep(1500);
+            WaitUntil(() => SafePosition(service) > 0.3, 5000, $"{name}: playback");
             var pos = SafePosition(service);
             var duration = SafeDuration(service);
             Console.WriteLine($"  {name}: pos={pos:F1}s dur={duration:F0}s hwdec={service.HardwareDecoderName}");
 
-            service.Seek(Math.Min(2.0, Math.Max(0, duration * 0.3)));
+            var seekTarget = duration > 0 ? Math.Min(2.0, duration * 0.3) : 1.0;
+            service.Seek(seekTarget);
             Thread.Sleep(800);
             var pos2 = SafePosition(service);
             service.SetSpeed(1.5);
