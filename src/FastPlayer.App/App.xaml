@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+
+        <!-- ===== 配色令牌 ===== -->
         <SolidColorBrush x:Key="BrushBackground" Color="#FF000000" />
         <SolidColorBrush x:Key="BrushPanel" Color="#FF1E1E1E" />
         <SolidColorBrush x:Key="BrushPanelLight" Color="#FF2D2D2D" />
@@ -10,53 +12,148 @@
         <SolidColorBrush x:Key="BrushAccent" Color="#FF2E7CF6" />
         <SolidColorBrush x:Key="BrushText" Color="#FFE6E6E6" />
         <SolidColorBrush x:Key="BrushTextSecondary" Color="#FFA0A0A0" />
+        <SolidColorBrush x:Key="BrushDanger" Color="#FFE81123" />
+        <SolidColorBrush x:Key="BrushSuccess" Color="#FF107C10" />
+        <SolidColorBrush x:Key="BrushTrack" Color="#FF3E3E3E" />
+        <SolidColorBrush x:Key="BrushBorder" Color="#FF444444" />
 
-        <Style x:Key="IconButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
+        <!-- ===== 间距（4px 网格）===== -->
+        <sys:Double x:Key="Spacing1" xmlns:sys="clr-namespace:System;assembly=netstandard">4</sys:Double>
+        <sys:Double x:Key="Spacing2" xmlns:sys="clr-namespace:System;assembly=netstandard">8</sys:Double>
+        <sys:Double x:Key="Spacing4" xmlns:sys="clr-namespace:System;assembly=netstandard">16</sys:Double>
+        <sys:Double x:Key="Spacing6" xmlns:sys="clr-namespace:System;assembly=netstandard">24</sys:Double>
+
+        <!-- ===== 圆角 ===== -->
+        <CornerRadius x:Key="CornerSmall">4</CornerRadius>
+        <CornerRadius x:Key="CornerPanel">6</CornerRadius>
+        <CornerRadius x:Key="CornerCard">8</CornerRadius>
+        <CornerRadius x:Key="CornerDialog">12</CornerRadius>
+
+        <!-- ===== 图标字体 ===== -->
+        <Style x:Key="IconGlyphStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="15" />
             <Setter Property="Foreground" Value="{StaticResource BrushText}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
+        <TextBlock x:Key="IconPlay" Style="{StaticResource IconGlyphStyle}" Text="&#xE768;" />
+        <TextBlock x:Key="IconPause" Style="{StaticResource IconGlyphStyle}" Text="&#xE769;" />
+        <TextBlock x:Key="IconStop" Style="{StaticResource IconGlyphStyle}" Text="&#xE71A;" />
+        <TextBlock x:Key="IconPrevious" Style="{StaticResource IconGlyphStyle}" Text="&#xE892;" />
+        <TextBlock x:Key="IconNext" Style="{StaticResource IconGlyphStyle}" Text="&#xE893;" />
+        <TextBlock x:Key="IconVolume" Style="{StaticResource IconGlyphStyle}" Text="&#xE767;" />
+        <TextBlock x:Key="IconMute" Style="{StaticResource IconGlyphStyle}" Text="&#xE74F;" />
+        <TextBlock x:Key="IconFullscreen" Style="{StaticResource IconGlyphStyle}" Text="&#xE740;" />
+        <TextBlock x:Key="IconExitFullscreen" Style="{StaticResource IconGlyphStyle}" Text="&#xE73F;" />
+        <TextBlock x:Key="IconSettings" Style="{StaticResource IconGlyphStyle}" Text="&#xE713;" />
+        <TextBlock x:Key="IconFolder" Style="{StaticResource IconGlyphStyle}" Text="&#xE8B7;" />
+        <TextBlock x:Key="IconOpenFile" Style="{StaticResource IconGlyphStyle}" Text="&#xE8E5;" />
+        <TextBlock x:Key="IconPlaylist" Style="{StaticResource IconGlyphStyle}" Text="&#xE8FD;" />
+        <TextBlock x:Key="IconSubtitle" Style="{StaticResource IconGlyphStyle}" Text="&#xE7F4;" />
+        <TextBlock x:Key="IconScreenshot" Style="{StaticResource IconGlyphStyle}" Text="&#xE722;" />
+        <TextBlock x:Key="IconInfo" Style="{StaticResource IconGlyphStyle}" Text="&#xE946;" />
+        <TextBlock x:Key="IconHelp" Style="{StaticResource IconGlyphStyle}" Text="&#xE897;" />
+        <TextBlock x:Key="IconClose" Style="{StaticResource IconGlyphStyle}" Text="&#xE8BB;" />
+        <TextBlock x:Key="IconMinimize" Style="{StaticResource IconGlyphStyle}" Text="&#xE921;" />
+        <TextBlock x:Key="IconMaximize" Style="{StaticResource IconGlyphStyle}" Text="&#xE922;" />
+        <TextBlock x:Key="IconRestore" Style="{StaticResource IconGlyphStyle}" Text="&#xE923;" />
+
+        <!-- ===== Slider 深色样式 ===== -->
+        <Style x:Key="SliderTrackRepeatButton" TargetType="RepeatButton">
+            <Setter Property="Background" Value="{StaticResource BrushAccent}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushHover}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushPanelLight}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="2" Height="4" VerticalAlignment="Center" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SliderRemainRepeatButton" TargetType="RepeatButton">
+            <Setter Property="Background" Value="{StaticResource BrushTrack}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="2" Height="4" VerticalAlignment="Center" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SliderThumb" TargetType="Thumb">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Ellipse Fill="White">
+                            <Ellipse.Effect>
+                                <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.4" />
+                            </Ellipse.Effect>
+                        </Ellipse>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SliderStyle" TargetType="Slider">
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center">
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderTrackRepeatButton}"
+                                                  Command="Slider.DecreaseLarge" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderRemainRepeatButton}"
+                                                  Command="Slider.IncreaseLarge" />
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SliderThumb}" />
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
-        <Style x:Key="ToolbarButtonStyle" TargetType="Button">
+        <!-- ===== ListBox 深色样式 ===== -->
+        <Style TargetType="ScrollBar">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{StaticResource BrushText}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Width" Value="8" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushHover}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushPanelLight}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{x:Null}" Focusable="False" Opacity="0" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{x:Null}" Focusable="False" Opacity="0" />
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{x:Null}" Focusable="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#666A6A6A" CornerRadius="4" />
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
