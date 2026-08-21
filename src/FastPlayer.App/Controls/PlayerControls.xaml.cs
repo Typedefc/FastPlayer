@@ -44,7 +44,7 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
     public void SetPlaying(bool playing)
     {
         _playing = playing;
-        BtnPlay.Content = playing ? "❚❚" : "▶";
+        TxtPlayIcon.Text = playing ? "\uE769" : "\uE768";
     }
 
     public void SetTime(double position, double duration)
@@ -70,12 +70,12 @@ public partial class PlayerControls : System.Windows.Controls.UserControl
     public void SetMuted(bool muted)
     {
         _muted = muted;
-        BtnMute.Content = muted ? "🔇" : "🔊";
+        TxtMuteIcon.Text = muted ? "\uE74F" : "\uE767";
     }
 
     public void SetSpeed(double speed)
     {
-        BtnSpeed.Content = $"{speed:0.0}x";
+        TxtSpeed.Text = $"{speed:0.0}x";
     }
 
     public void SetDuration(double duration)

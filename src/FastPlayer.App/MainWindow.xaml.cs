@@ -16,6 +16,7 @@ namespace FastPlayer.App;
 public partial class MainWindow : Window
 {
     private const double ControlBarRevealZone = 50;
+    private const double ToolbarRevealZone = 40;
     private const ulong PlaylistPosUserData = 10;
     private const ulong PauseUserData = 11;
     private const ulong MuteUserData = 12;
@@ -27,6 +28,7 @@ public partial class MainWindow : Window
     private LowLevelKeyboardHook? _keyboardHook;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
+    private readonly DispatcherTimer _hideTopTimer;
     private DispatcherTimer? _hoverTimer;
     private readonly SettingsService _settings;
     private readonly AppSettings _appSettings;
@@ -66,6 +68,13 @@ public partial class MainWindow : Window
             _hideTimer.Stop();
             if (!IsMouseOver)
                 Controls.HideControls();
+        };
+        _hideTopTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _hideTopTimer.Tick += (_, _) =>
+        {
+            _hideTopTimer.Stop();
+            if (!TopToolbar.IsMouseOver)
+                TopToolbar.Hide();
         };
         WireControls();
     }
@@ -132,6 +141,33 @@ public partial class MainWindow : Window
         };
         PlaylistPanel.FileSelected += (_, path) => OpenFile(path);
         PlaylistPanel.FolderRequested += (_, _) => ChooseFolder();
+        TopToolbar.OpenFileRequested += (_, _) => ChooseFile();
+        TopToolbar.OpenFolderRequested += (_, _) => ChooseFolder();
+        TopToolbar.PlayPauseRequested += (_, _) =>
+        {
+            if (_service != null)
+            {
+                _service.TogglePause();
+                Controls.SetPlaying(!_service.IsPaused);
+                TopToolbar.SetPlaying(!_service.IsPaused);
+            }
+        };
+        TopToolbar.StopRequested += (_, _) =>
+        {
+            if (_service != null)
+            {
+                _service.Pause();
+                _service.Seek(0);
+                Controls.SetPlaying(false);
+                TopToolbar.SetPlaying(false);
+            }
+        };
+        TopToolbar.PreviousRequested += (_, _) => _service?.PlaylistPrev();
+        TopToolbar.NextRequested += (_, _) => _service?.PlaylistNext();
+        TopToolbar.ScreenshotRequested += (_, _) => TakeScreenshot();
+        TopToolbar.TrackToggleRequested += (_, _) => ToggleTrackPanel();
+        TopToolbar.PlaylistToggleRequested += (_, _) => TogglePlaylist();
+        TopToolbar.SettingsRequested += (_, _) => OpenSettings();
         TrackPanel.SubtitleFileRequested += (_, path) => _service?.AddSubtitleFile(path);
         TrackPanel.CycleSubtitleRequested += (_, _) =>
         {
@@ -169,6 +205,18 @@ public partial class MainWindow : Window
             return;
         GetCursorPos(out var screenPt);
         var pos = PointFromScreen(new System.Windows.Point(screenPt.X, screenPt.Y));
+
+        var inTopZone = pos.Y <= ToolbarRevealZone;
+        if (inTopZone)
+        {
+            TopToolbar.Show();
+            _hideTopTimer.Stop();
+        }
+        else if (TopToolbar.IsVisibleNow && !TopToolbar.IsMouseOver)
+        {
+            _hideTopTimer.Start();
+        }
+
         var inBottomZone = pos.Y >= ActualHeight - ControlBarRevealZone;
         if (inBottomZone)
         {
@@ -193,6 +241,7 @@ public partial class MainWindow : Window
                 TxtHint.Visibility = Visibility.Collapsed;
                 Title = _service.MediaTitle;
                 Controls.SetPlaying(!_service.IsPaused);
+                TopToolbar.SetPlaying(!_service.IsPaused);
                 Controls.SetVolume(_service.Volume);
                 Controls.SetMuted(_service.IsMuted);
                 Controls.SetSpeed(_service.Speed);
@@ -241,6 +290,7 @@ public partial class MainWindow : Window
                         break;
                     case PauseUserData:
                         Controls.SetPlaying(!_service.IsPaused);
+                        TopToolbar.SetPlaying(!_service.IsPaused);
                         break;
                     case MuteUserData:
                         Controls.SetMuted(_service.IsMuted);
