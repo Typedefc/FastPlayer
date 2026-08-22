@@ -27,8 +27,11 @@ public partial class PlaylistPanel : System.Windows.Controls.UserControl
         InitializeComponent();
         LstPlaylist.ItemsSource = Items;
         LstPlaylist.AllowDrop = true;
-        LstPlaylist.PreviewMouseLeftButtonDown += (_, e) =>
+        LstPlaylist.PreviewMouseLeftButtonDown += (s, e) =>
         {
+            var item = ItemsContainerAt(e.GetPosition(LstPlaylist));
+            if (item >= 0)
+                LstPlaylist.SelectedIndex = item;
             _dragStart = e.GetPosition(null);
             _dragIndex = LstPlaylist.SelectedIndex;
         };
@@ -48,28 +51,52 @@ public partial class PlaylistPanel : System.Windows.Controls.UserControl
     private void LstPlaylist_Drop(object sender, System.Windows.DragEventArgs e)
     {
         if (_dragIndex < 0 || !e.Data.GetDataPresent(typeof(int)))
-            return;
-        var dropIndex = GetDropIndex(e.GetPosition(LstPlaylist));
-        if (dropIndex < 0 || dropIndex >= Items.Count || dropIndex == _dragIndex)
         {
             _dragIndex = -1;
             return;
         }
-        Items.Move(_dragIndex, dropIndex);
+        var dropIndex = GetDropIndex(e.GetPosition(LstPlaylist));
+        if (dropIndex < 0)
+        {
+            _dragIndex = -1;
+            return;
+        }
+        var target = dropIndex;
+        if (_dragIndex < target)
+            target--;
+        if (target != _dragIndex)
+        {
+            Items.Move(_dragIndex, target);
+            PlaylistOrderChanged?.Invoke(this, EventArgs.Empty);
+        }
         _dragIndex = -1;
-        PlaylistOrderChanged?.Invoke(this, EventArgs.Empty);
+        e.Handled = true;
+    }
+
+    private int ItemsContainerAt(System.Windows.Point pos)
+    {
+        for (var i = 0; i < Items.Count; i++)
+        {
+            if (LstPlaylist.ItemContainerGenerator.ContainerFromIndex(i) is not System.Windows.Controls.ListBoxItem container)
+                continue;
+            var top = container.TransformToAncestor(LstPlaylist).Transform(new System.Windows.Point(0, 0)).Y;
+            if (pos.Y >= top && pos.Y < top + container.ActualHeight)
+                return i;
+        }
+        return -1;
     }
 
     private int GetDropIndex(System.Windows.Point pos)
     {
-        var item = LstPlaylist.Items.Cast<object>().FirstOrDefault(o =>
+        for (var i = 0; i < Items.Count; i++)
         {
-            var c = LstPlaylist.ItemContainerGenerator.ContainerFromItem(o) as System.Windows.Controls.ListBoxItem;
-            return c != null && c.IsMouseOver;
-        });
-        if (item == null)
-            return -1;
-        return LstPlaylist.Items.IndexOf(item);
+            if (LstPlaylist.ItemContainerGenerator.ContainerFromIndex(i) is not System.Windows.Controls.ListBoxItem container)
+                continue;
+            var top = container.TransformToAncestor(LstPlaylist).Transform(new System.Windows.Point(0, 0)).Y;
+            if (pos.Y < top + container.ActualHeight / 2)
+                return i;
+        }
+        return Items.Count - 1;
     }
 
     public Playlist Items { get; } = new();

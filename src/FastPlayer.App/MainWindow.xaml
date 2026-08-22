@@ -21,11 +21,16 @@
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="32" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <controls:TitleBar x:Name="TitleBar" Grid.Row="0" />
-        <Grid Grid.Row="1">
+        <controls:TopToolbar x:Name="TopToolbar" Grid.Row="1"
+                             HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Margin="4,2,0,2"
+                             Visibility="Collapsed" />
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -77,11 +82,7 @@
                                     Visibility="Collapsed" />
             <controls:TrackPanel x:Name="TrackPanel" Grid.Column="1"
                                  Visibility="Collapsed" />
-            <controls:TopToolbar x:Name="TopToolbar" Grid.Column="0"
-                                 HorizontalAlignment="Left" VerticalAlignment="Top"
-                                 Margin="4,4,0,0"
-                                 Visibility="Collapsed" />
         </Grid>
-        <controls:PlayerControls x:Name="Controls" Grid.Row="2" Visibility="Collapsed" />
+        <controls:PlayerControls x:Name="Controls" Grid.Row="3" Visibility="Collapsed" />
     </Grid>
 </Window>

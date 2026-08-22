@@ -17,7 +17,7 @@ namespace FastPlayer.App;
 public partial class MainWindow : Window
 {
     private const double ControlBarRevealZone = 50;
-    private const double ToolbarRevealZone = 40;
+    private const double ToolbarRevealZone = 76;
     private const ulong PlaylistPosUserData = 10;
     private const ulong PauseUserData = 11;
     private const ulong MuteUserData = 12;
