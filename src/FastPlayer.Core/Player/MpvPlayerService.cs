@@ -17,7 +17,7 @@ public sealed class MpvPlayerService : IDisposable
 
     public long ApiVersion { get; }
 
-    public MpvPlayerService(string libMpvPath, bool safeMode = false)
+    public MpvPlayerService(string libMpvPath, bool safeMode = false, bool renderMode = false)
     {
         _native = new MpvNative(libMpvPath);
         ApiVersion = _native.ClientApiVersion();
@@ -25,6 +25,9 @@ public sealed class MpvPlayerService : IDisposable
         _ctx = _native.Create();
         if (_ctx == IntPtr.Zero)
             throw new InvalidOperationException("mpv_create failed");
+
+        if (renderMode)
+            SetOption("vo", "libmpv");
 
         var initError = _native.Initialize(_ctx);
         _native.Check(initError);
@@ -114,6 +117,59 @@ public sealed class MpvPlayerService : IDisposable
         var error = _native.SetPropertyLong(_ctx, "wid", MpvFormat.Int64, ref handle);
         _native.Check(error);
     }
+
+    private IntPtr _renderContext;
+
+    public void CreateRenderContext()
+    {
+        var apiType = Marshal.StringToCoTaskMemUTF8("sw");
+        try
+        {
+            var parameters = new[]
+            {
+                new MpvRenderParam { Type = MpvRenderParamType.ApiType, Data = apiType },
+                new MpvRenderParam { Type = MpvRenderParamType.Invalid, Data = IntPtr.Zero }
+            };
+            var error = _native.RenderContextCreate(out _renderContext, _ctx, parameters);
+            _native.Check(error);
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(apiType);
+        }
+    }
+
+    public void RenderFrame(int width, int height, int stride, IntPtr buffer)
+    {
+        if (_renderContext == IntPtr.Zero)
+            return;
+        var size = new[] { width, height };
+        var sizeHandle = GCHandle.Alloc(size, GCHandleType.Pinned);
+        var format = Marshal.StringToCoTaskMemUTF8("rgb0");
+        var stridePtr = Marshal.AllocHGlobal(IntPtr.Size);
+        Marshal.WriteIntPtr(stridePtr, new IntPtr(stride));
+        try
+        {
+            var parameters = new[]
+            {
+                new MpvRenderParam { Type = MpvRenderParamType.SwSize, Data = sizeHandle.AddrOfPinnedObject() },
+                new MpvRenderParam { Type = MpvRenderParamType.SwFormat, Data = format },
+                new MpvRenderParam { Type = MpvRenderParamType.SwStride, Data = stridePtr },
+                new MpvRenderParam { Type = MpvRenderParamType.SwPointer, Data = buffer },
+                new MpvRenderParam { Type = MpvRenderParamType.Invalid, Data = IntPtr.Zero }
+            };
+            var error = _native.RenderContextRender(_renderContext, parameters);
+            _native.Check(error);
+        }
+        finally
+        {
+            sizeHandle.Free();
+            Marshal.FreeCoTaskMem(format);
+            Marshal.FreeHGlobal(stridePtr);
+        }
+    }
+
+    public bool HasRenderContext => _renderContext != IntPtr.Zero;
 
     public void LoadFile(string path)
     {
@@ -381,6 +437,12 @@ public sealed class MpvPlayerService : IDisposable
         }
     }
 
+    private void SetOption(string name, string value)
+    {
+        var error = _native.SetOptionString(_ctx, name, value);
+        _native.Check(error);
+    }
+
     public double GetDouble(string name)
     {
         var value = 0.0;
@@ -436,6 +498,11 @@ public sealed class MpvPlayerService : IDisposable
         }
         catch
         {
+        }
+        if (_renderContext != IntPtr.Zero)
+        {
+            _native.RenderContextFree(_renderContext);
+            _renderContext = IntPtr.Zero;
         }
         _disposed = true;
         _eventThread.Join(1000);

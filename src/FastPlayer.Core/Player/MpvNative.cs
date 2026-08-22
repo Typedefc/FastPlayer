@@ -23,6 +23,24 @@ public static class MpvError
     public const int PropertyUnavailable = -10;
 }
 
+public static class MpvRenderParamType
+{
+    public const int Invalid = 0;
+    public const int ApiType = 1;
+    public const int FlipY = 4;
+    public const int SwSize = 17;
+    public const int SwFormat = 18;
+    public const int SwStride = 19;
+    public const int SwPointer = 20;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct MpvRenderParam
+{
+    public int Type;
+    public IntPtr Data;
+}
+
 internal enum MpvEventId
 {
     None = 0,
@@ -85,6 +103,7 @@ internal sealed class MpvNative : IDisposable
     internal delegate void MpvTerminateDestroyDelegate(IntPtr ctx);
     internal delegate int MpvCommandStringDelegate(IntPtr ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string command);
     internal delegate int MpvSetPropertyStringDelegate(IntPtr ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
+    internal delegate int MpvSetOptionStringDelegate(IntPtr ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
     internal delegate int MpvSetPropertyDelegate(IntPtr ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, MpvFormat format, ref double data);
     internal delegate int MpvSetPropertyLongDelegate(IntPtr ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, MpvFormat format, ref long data);
     internal delegate int MpvGetPropertyDelegate(IntPtr ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, MpvFormat format, ref double data);
@@ -97,6 +116,9 @@ internal sealed class MpvNative : IDisposable
     internal delegate IntPtr MpvWaitEventDelegate(IntPtr ctx, double timeout);
     internal delegate long MpvClientApiVersionDelegate();
     internal delegate IntPtr MpvErrorStringDelegate(int error);
+    internal delegate int MpvRenderContextCreateDelegate(out IntPtr res, IntPtr mpv, MpvRenderParam[] parameters);
+    internal delegate int MpvRenderContextRenderDelegate(IntPtr ctx, MpvRenderParam[] parameters);
+    internal delegate void MpvRenderContextFreeDelegate(IntPtr ctx);
 
     private readonly IntPtr _module;
 
@@ -105,6 +127,7 @@ internal sealed class MpvNative : IDisposable
     public MpvTerminateDestroyDelegate TerminateDestroy { get; }
     public MpvCommandStringDelegate CommandString { get; }
     public MpvSetPropertyStringDelegate SetPropertyString { get; }
+    public MpvSetOptionStringDelegate SetOptionString { get; }
     public MpvSetPropertyDelegate SetPropertyDouble { get; }
     public MpvSetPropertyLongDelegate SetPropertyLong { get; }
     public MpvGetPropertyDelegate GetPropertyDouble { get; }
@@ -117,6 +140,9 @@ internal sealed class MpvNative : IDisposable
     public MpvWaitEventDelegate WaitEvent { get; }
     public MpvClientApiVersionDelegate ClientApiVersion { get; }
     public MpvErrorStringDelegate ErrorString { get; }
+    public MpvRenderContextCreateDelegate RenderContextCreate { get; }
+    public MpvRenderContextRenderDelegate RenderContextRender { get; }
+    public MpvRenderContextFreeDelegate RenderContextFree { get; }
 
     public MpvNative(string libraryPath)
     {
@@ -129,6 +155,7 @@ internal sealed class MpvNative : IDisposable
         TerminateDestroy = Load<MpvTerminateDestroyDelegate>("mpv_terminate_destroy");
         CommandString = Load<MpvCommandStringDelegate>("mpv_command_string");
         SetPropertyString = Load<MpvSetPropertyStringDelegate>("mpv_set_property_string");
+        SetOptionString = Load<MpvSetOptionStringDelegate>("mpv_set_option_string");
         SetPropertyDouble = Load<MpvSetPropertyDelegate>("mpv_set_property");
         SetPropertyLong = Load<MpvSetPropertyLongDelegate>("mpv_set_property");
         GetPropertyDouble = Load<MpvGetPropertyDelegate>("mpv_get_property");
@@ -141,6 +168,9 @@ internal sealed class MpvNative : IDisposable
         WaitEvent = Load<MpvWaitEventDelegate>("mpv_wait_event");
         ClientApiVersion = Load<MpvClientApiVersionDelegate>("mpv_client_api_version");
         ErrorString = Load<MpvErrorStringDelegate>("mpv_error_string");
+        RenderContextCreate = Load<MpvRenderContextCreateDelegate>("mpv_render_context_create");
+        RenderContextRender = Load<MpvRenderContextRenderDelegate>("mpv_render_context_render");
+        RenderContextFree = Load<MpvRenderContextFreeDelegate>("mpv_render_context_free");
     }
 
     private T Load<T>(string name) where T : Delegate
