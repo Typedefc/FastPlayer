@@ -16,7 +16,15 @@
                 <Button x:Name="BtnClear" Content="清空" FontSize="12"
                         Style="{StaticResource ToolbarButtonStyle}"
                         Foreground="{StaticResource BrushText}"
-                        Click="BtnClear_Click" />
+                        Margin="0,0,6,0" Click="BtnClear_Click" />
+                <Button x:Name="BtnExport" Content="导出" FontSize="12"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Foreground="{StaticResource BrushText}"
+                        Margin="0,0,6,0" Click="BtnExport_Click" />
+                <Button x:Name="BtnImport" Content="导入" FontSize="12"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Foreground="{StaticResource BrushText}"
+                        Click="BtnImport_Click" />
             </StackPanel>
         </Grid>
         <ListBox x:Name="LstPlaylist" Grid.Row="1"

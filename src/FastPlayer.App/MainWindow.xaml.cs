@@ -163,6 +163,16 @@ public partial class MainWindow : Window
             _service.PlaylistClear();
             PlaylistPanel.Items.Clear();
         };
+        PlaylistPanel.ExportRequested += (_, _) => ExportPlaylist();
+        PlaylistPanel.ImportRequested += (_, _) => ImportPlaylist();
+        PlaylistPanel.PlaylistOrderChanged += (_, _) =>
+        {
+            if (_service == null)
+                return;
+            _service.PlaylistClear();
+            foreach (var item in PlaylistPanel.Items)
+                _service.PlaylistAdd(item.Path);
+        };
         TopToolbar.OpenFileRequested += (_, _) => ChooseFile();
         TopToolbar.OpenFolderRequested += (_, _) => ChooseFolder();
         TopToolbar.PlayPauseRequested += (_, _) =>
@@ -542,6 +552,40 @@ public partial class MainWindow : Window
         }
         TrackPanel.Visibility = Visibility.Visible;
         PlaylistPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void ExportPlaylist()
+    {
+        if (PlaylistPanel.Items.Count == 0)
+            return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "导出播放列表",
+            Filter = "播放列表 (*.m3u8)|*.m3u8",
+            FileName = "播放列表.m3u8",
+            DefaultExt = ".m3u8"
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            PlaylistService.ExportM3u8(PlaylistPanel.GetPaths(), dialog.FileName);
+            _service?.ShowOsd("播放列表已导出");
+        }
+    }
+
+    private void ImportPlaylist()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "导入播放列表",
+            Filter = "播放列表 (*.m3u8;*.m3u)|*.m3u8;*.m3u",
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            var paths = PlaylistService.ImportM3u8(dialog.FileName);
+            if (paths.Count > 0)
+                OpenPaths(paths);
+        }
     }
 
     private void MenuOpenFile_Click(object sender, RoutedEventArgs e) => ChooseFile();
