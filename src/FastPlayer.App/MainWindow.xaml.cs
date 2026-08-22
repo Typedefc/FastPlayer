@@ -269,8 +269,11 @@ public partial class MainWindow : Window
         try
         {
             var libPath = Path.Combine(AppContext.BaseDirectory, "lib", "mpv-1.dll");
-            var service = await Task.Run(() => new MpvPlayerService(libPath, App.SafeMode));
+            var service = await Task.Run(() => new MpvPlayerService(libPath, App.SafeMode, renderMode: true));
             _service = service;
+            PlayerHost.Attach(_service);
+            Activate();
+            Keyboard.Focus(this);
             _service.FileLoaded += (_, _) => Dispatcher.BeginInvoke(() =>
             {
                 TxtHint.Visibility = Visibility.Collapsed;
@@ -307,11 +310,6 @@ public partial class MainWindow : Window
                     _service.SetHardwareDecoding("auto");
                 }
             };
-            _service.Embed(PlayerHost.Hwnd);
-            PlayerHost.ApplyMpvWindowHooks();
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, PlayerHost.ApplyMpvWindowHooks);
-            Activate();
-            Keyboard.Focus(this);
             _service.SetVolume(_appSettings.Volume);
             _service.SetSpeed(_appSettings.Speed);
             _service.SetSubtitleScale(_appSettings.SubtitleScale);

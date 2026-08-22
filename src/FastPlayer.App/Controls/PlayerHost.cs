@@ -1,81 +1,103 @@
 using System.Runtime.InteropServices;
-using System.Windows.Controls;
-using System.Windows.Forms.Integration;
+using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using FastPlayer.Core.Player;
 
 namespace FastPlayer.App.Controls;
 
-public sealed class PlayerHost : ContentControl
+public sealed class PlayerHost : System.Windows.Controls.ContentControl
 {
-    private const int GwlExStyle = -20;
-    private const int WsExNoActivate = 0x08000000;
-
-    private readonly WindowsFormsHost _host = new();
-    private readonly System.Windows.Forms.Panel _panel = new()
+    private readonly System.Windows.Controls.Image _image = new()
     {
-        Dock = System.Windows.Forms.DockStyle.Fill,
-        BackColor = System.Drawing.Color.Black
+        Stretch = Stretch.Uniform,
+        SnapsToDevicePixels = true
     };
+
+    private MpvPlayerService? _service;
+    private WriteableBitmap? _bitmap;
+    private byte[] _buffer = Array.Empty<byte>();
+    private int _renderWidth = 1280;
+    private int _renderHeight = 720;
+    private DispatcherTimer? _renderTimer;
 
     public PlayerHost()
     {
         Focusable = false;
-        Background = System.Windows.Media.Brushes.Black;
-        _host.Child = _panel;
-        Content = _host;
+        Content = _image;
+        Loaded += (_, _) => StartRenderLoop();
+        Unloaded += (_, _) => StopRenderLoop();
     }
 
-    public IntPtr Hwnd => _panel.Handle;
-
-    public void ApplyMpvWindowHooks()
+    public void Attach(MpvPlayerService service)
     {
-        var child = FindMpvChildWindow();
-        if (child != IntPtr.Zero)
-            SetNoActivate(child);
+        _service = service;
+        service.CreateRenderContext();
+        StartRenderLoop();
     }
 
-    private IntPtr FindMpvChildWindow()
+    public int RenderWidth => _renderWidth;
+    public int RenderHeight => _renderHeight;
+
+    private void StartRenderLoop()
     {
-        var found = IntPtr.Zero;
-        _ = EnumChildWindows(Hwnd, (child, _) =>
+        if (_renderTimer != null)
+            return;
+        _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _renderTimer.Tick += RenderTick;
+        _renderTimer.Start();
+    }
+
+    private void StopRenderLoop()
+    {
+        _renderTimer?.Stop();
+        _renderTimer = null;
+    }
+
+    private void RenderTick(object? sender, EventArgs e)
+    {
+        if (_service == null || !_service.HasRenderContext)
+            return;
+        if (ActualWidth > 10 && ActualHeight > 10)
         {
-            found = child;
-            return false;
-        }, IntPtr.Zero);
-        return found;
-    }
+            _renderWidth = (int)ActualWidth;
+            _renderHeight = (int)ActualHeight;
+        }
 
-    private void SetNoActivate(IntPtr hwnd)
-    {
-        var exStyle = GetWindowLongPtr(hwnd, GwlExStyle);
-        if ((exStyle & new nint(WsExNoActivate)) == IntPtr.Zero)
-            _ = SetWindowLongPtr(hwnd, GwlExStyle, exStyle | new nint(WsExNoActivate));
-    }
+        var stride = _renderWidth * 4;
+        var size = stride * _renderHeight;
+        if (_buffer.Length != size)
+        {
+            _buffer = new byte[size];
+            _bitmap = new WriteableBitmap(_renderWidth, _renderHeight, 96, 96,
+                PixelFormats.Bgra32, null);
+        }
+        if (_bitmap == null)
+            return;
 
-    [DllImport("user32.dll")]
-    private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc callback, IntPtr lParam);
-
-    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
-    private static extern nint GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
-    private static extern nint SetWindowLongPtr64(IntPtr hWnd, int nIndex, nint dwNewLong);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
-    private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
-    private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
-
-    private static nint GetWindowLongPtr(IntPtr hWnd, int nIndex)
-    {
-        return IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new nint(GetWindowLong32(hWnd, nIndex));
-    }
-
-    private static nint SetWindowLongPtr(IntPtr hWnd, int nIndex, nint dwNewLong)
-    {
-        return IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : new nint(SetWindowLong32(hWnd, nIndex, (int)dwNewLong));
+        var handle = GCHandle.Alloc(_buffer, GCHandleType.Pinned);
+        try
+        {
+            _service.RenderFrame(_renderWidth, _renderHeight, stride, handle.AddrOfPinnedObject());
+            _bitmap.Lock();
+            try
+            {
+                _bitmap.WritePixels(new Int32Rect(0, 0, _renderWidth, _renderHeight),
+                    _buffer, stride, 0);
+            }
+            finally
+            {
+                _bitmap.Unlock();
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            handle.Free();
+        }
+        _image.Source = _bitmap;
     }
 }
