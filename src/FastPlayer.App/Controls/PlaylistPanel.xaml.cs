@@ -14,6 +14,7 @@ public partial class PlaylistPanel : System.Windows.Controls.UserControl
     public event EventHandler? ExportRequested;
     public event EventHandler? ImportRequested;
     public event EventHandler? PlaylistOrderChanged;
+    public event EventHandler? CollapseRequested;
     private System.Windows.Point _dragStart;
     private int _dragIndex = -1;
 
@@ -125,6 +126,11 @@ private void BtnClear_Click(object sender, RoutedEventArgs e)
     private void BtnImport_Click(object sender, RoutedEventArgs e)
     {
         ImportRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void BtnCollapse_Click(object sender, RoutedEventArgs e)
+    {
+        CollapseRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void LstPlaylist_MouseDoubleClick(object sender, MouseButtonEventArgs e)

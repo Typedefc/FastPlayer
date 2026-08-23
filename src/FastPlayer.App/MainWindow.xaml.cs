@@ -149,6 +149,12 @@ public partial class MainWindow : Window
         };
         PlaylistPanel.FileSelected += (_, path) => OpenFile(path);
         PlaylistPanel.FolderRequested += (_, _) => ChooseFolder();
+        PlaylistPanel.CollapseRequested += (_, _) =>
+        {
+            PlaylistPanel.Visibility = Visibility.Collapsed;
+            if (TrackPanel.Visibility == Visibility.Visible)
+                TrackPanel.Visibility = Visibility.Collapsed;
+        };
         PlaylistPanel.ItemRemoveRequested += (_, index) =>
         {
             if (_service == null || index < 0 || index >= PlaylistPanel.Items.Count)
