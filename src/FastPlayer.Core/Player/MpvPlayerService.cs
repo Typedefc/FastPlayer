@@ -145,7 +145,7 @@ public sealed class MpvPlayerService : IDisposable
             return;
         var size = new[] { width, height };
         var sizeHandle = GCHandle.Alloc(size, GCHandleType.Pinned);
-        var format = Marshal.StringToCoTaskMemUTF8("rgb0");
+        var format = Marshal.StringToCoTaskMemUTF8("bgr0");
         var stridePtr = Marshal.AllocHGlobal(IntPtr.Size);
         Marshal.WriteIntPtr(stridePtr, new IntPtr(stride));
         try

@@ -37,9 +37,6 @@ public sealed class PlayerHost : System.Windows.Controls.ContentControl
         StartRenderLoop();
     }
 
-    public int RenderWidth => _renderWidth;
-    public int RenderHeight => _renderHeight;
-
     private void StartRenderLoop()
     {
         if (_renderTimer != null)
@@ -71,7 +68,7 @@ public sealed class PlayerHost : System.Windows.Controls.ContentControl
         {
             _buffer = new byte[size];
             _bitmap = new WriteableBitmap(_renderWidth, _renderHeight, 96, 96,
-                PixelFormats.Bgra32, null);
+                PixelFormats.Bgr32, null);
         }
         if (_bitmap == null)
             return;
@@ -80,23 +77,20 @@ public sealed class PlayerHost : System.Windows.Controls.ContentControl
         try
         {
             _service.RenderFrame(_renderWidth, _renderHeight, stride, handle.AddrOfPinnedObject());
-            _bitmap.Lock();
-            try
-            {
-                _bitmap.WritePixels(new Int32Rect(0, 0, _renderWidth, _renderHeight),
-                    _buffer, stride, 0);
-            }
-            finally
-            {
-                _bitmap.Unlock();
-            }
-        }
-        catch
-        {
         }
         finally
         {
             handle.Free();
+        }
+
+        _bitmap.Lock();
+        try
+        {
+            _bitmap.WritePixels(new Int32Rect(0, 0, _renderWidth, _renderHeight), _buffer, stride, 0);
+        }
+        finally
+        {
+            _bitmap.Unlock();
         }
         _image.Source = _bitmap;
     }
