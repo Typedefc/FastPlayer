@@ -135,7 +135,7 @@ private void BtnArrow_Click(object sender, RoutedEventArgs e)
         _collapsed = !_collapsed;
         Width = _collapsed ? CollapsedWidth : ExpandedWidth;
         ContentGrid.Visibility = _collapsed ? Visibility.Collapsed : Visibility.Visible;
-        TxtArrow.Text = _collapsed ? "\uE76C" : "\uE76B";
+        TxtArrow.Text = _collapsed ? "\uE76B" : "\uE76C";
     }
 
     private void LstPlaylist_MouseDoubleClick(object sender, MouseButtonEventArgs e)
