@@ -3,82 +3,83 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Width="240" Background="#F01E1E1E">
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid Grid.Row="0" Background="{StaticResource BrushPanel}" Margin="0,0,0,1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Margin="8,6" Grid.Column="0">
-                <Button x:Name="BtnAddFolder" Content="打开文件夹" FontSize="12"
-                        Style="{StaticResource ToolbarButtonStyle}"
-                        Foreground="{StaticResource BrushText}"
-                        Margin="0,0,6,0" Click="BtnAddFolder_Click" />
-                <Button x:Name="BtnClear" Content="清空" FontSize="12"
-                        Style="{StaticResource ToolbarButtonStyle}"
-                        Foreground="{StaticResource BrushText}"
-                        Margin="0,0,6,0" Click="BtnClear_Click" />
-                <Button x:Name="BtnExport" Content="导出" FontSize="12"
-                        Style="{StaticResource ToolbarButtonStyle}"
-                        Foreground="{StaticResource BrushText}"
-                        Margin="0,0,6,0" Click="BtnExport_Click" />
-                <Button x:Name="BtnImport" Content="导入" FontSize="12"
-                        Style="{StaticResource ToolbarButtonStyle}"
-                        Foreground="{StaticResource BrushText}"
-                        Click="BtnImport_Click" />
-            </StackPanel>
-            <Button x:Name="BtnCollapse" Grid.Column="1"
-                    Style="{StaticResource IconButtonStyle}"
-                    ToolTip="收起播放列表" Width="30" Height="30"
-                    Margin="0,4,6,4" Click="BtnCollapse_Click">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14"
-                           Foreground="{StaticResource BrushTextSecondary}" Text="&#xE89E;" />
-            </Button>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Button x:Name="BtnArrow" Grid.Column="0"
+                Background="{StaticResource BrushPanel}" BorderThickness="0" Cursor="Hand"
+                ToolTip="收起/展开播放列表" Click="BtnArrow_Click">
+            <TextBlock x:Name="TxtArrow" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                       Foreground="{StaticResource BrushTextSecondary}" Text="&#xE76B;" />
+        </Button>
+        <Grid x:Name="ContentGrid" Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Background="{StaticResource BrushPanel}" Margin="0,0,0,1">
+                <StackPanel Orientation="Horizontal" Margin="6,6">
+                    <Button x:Name="BtnAddFolder" Content="打开文件夹" FontSize="12"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Foreground="{StaticResource BrushText}"
+                            Margin="0,0,6,0" Click="BtnAddFolder_Click" />
+                    <Button x:Name="BtnClear" Content="清空" FontSize="12"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Foreground="{StaticResource BrushText}"
+                            Margin="0,0,6,0" Click="BtnClear_Click" />
+                    <Button x:Name="BtnExport" Content="导出" FontSize="12"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Foreground="{StaticResource BrushText}"
+                            Margin="0,0,6,0" Click="BtnExport_Click" />
+                    <Button x:Name="BtnImport" Content="导入" FontSize="12"
+                            Style="{StaticResource ToolbarButtonStyle}"
+                            Foreground="{StaticResource BrushText}"
+                            Click="BtnImport_Click" />
+                </StackPanel>
+            </Grid>
+            <ListBox x:Name="LstPlaylist" Grid.Row="1"
+                     Background="Transparent" BorderThickness="0"
+                     Foreground="{StaticResource BrushText}" FontSize="13"
+                     HorizontalContentAlignment="Stretch"
+                     MouseDoubleClick="LstPlaylist_MouseDoubleClick">
+                <ListBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="播放" Click="MenuPlay_Click" />
+                        <MenuItem Header="移除" Click="MenuRemove_Click" />
+                        <MenuItem Header="清空" Click="MenuClear_Click" />
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="6,5" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="3">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushHover}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushAccent}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Title}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Path}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </Grid>
-        <ListBox x:Name="LstPlaylist" Grid.Row="1"
-                 Background="Transparent" BorderThickness="0"
-                 Foreground="{StaticResource BrushText}" FontSize="13"
-                 HorizontalContentAlignment="Stretch"
-                 MouseDoubleClick="LstPlaylist_MouseDoubleClick">
-            <ListBox.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Header="播放" Click="MenuPlay_Click" />
-                    <MenuItem Header="移除" Click="MenuRemove_Click" />
-                    <MenuItem Header="清空" Click="MenuClear_Click" />
-                </ContextMenu>
-            </ListBox.ContextMenu>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Padding" Value="6,5" />
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Bd" Background="Transparent" CornerRadius="3">
-                                    <ContentPresenter />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushHover}" />
-                                    </Trigger>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushAccent}" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding Title}"
-                               TextTrimming="CharacterEllipsis"
-                               ToolTip="{Binding Path}" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
     </Grid>
 </UserControl>

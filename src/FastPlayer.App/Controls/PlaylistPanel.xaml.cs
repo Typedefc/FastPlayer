@@ -14,9 +14,11 @@ public partial class PlaylistPanel : System.Windows.Controls.UserControl
     public event EventHandler? ExportRequested;
     public event EventHandler? ImportRequested;
     public event EventHandler? PlaylistOrderChanged;
-    public event EventHandler? CollapseRequested;
     private System.Windows.Point _dragStart;
     private int _dragIndex = -1;
+    private const double ExpandedWidth = 240;
+    private const double CollapsedWidth = 16;
+    private bool _collapsed;
 
     public IEnumerable<string> GetPaths()
     {
@@ -128,9 +130,12 @@ private void BtnClear_Click(object sender, RoutedEventArgs e)
         ImportRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    private void BtnCollapse_Click(object sender, RoutedEventArgs e)
+    private void BtnArrow_Click(object sender, RoutedEventArgs e)
     {
-        CollapseRequested?.Invoke(this, EventArgs.Empty);
+        _collapsed = !_collapsed;
+        Width = _collapsed ? CollapsedWidth : ExpandedWidth;
+        ContentGrid.Visibility = _collapsed ? Visibility.Collapsed : Visibility.Visible;
+        TxtArrow.Text = _collapsed ? "\uE76C" : "\uE76B";
     }
 
     private void LstPlaylist_MouseDoubleClick(object sender, MouseButtonEventArgs e)
