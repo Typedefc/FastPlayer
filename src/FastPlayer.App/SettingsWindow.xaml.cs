@@ -8,16 +8,21 @@ public partial class SettingsWindow : Window
 {
     private readonly ShortcutManager _manager;
 
-    public SettingsWindow(AppSettings settings, ShortcutManager manager)
+    public SettingsWindow(AppSettings settings, ShortcutManager manager, long apiVersion = 0)
     {
         InitializeComponent();
         _manager = manager;
         SldVolume.Value = settings.Volume;
+        SldSpeed.Value = settings.Speed;
         SldSubScale.Value = settings.SubtitleScale;
         ChkForceSoftware.IsChecked = settings.DisableHardwareDecoding;
+        TxtApiVersion.Text = apiVersion > 0
+            ? $"libmpv 版本：v{apiVersion / 100}.{apiVersion % 100}"
+            : "";
     }
 
     public double Volume => SldVolume.Value;
+    public double Speed => SldSpeed.Value;
     public double SubtitleScale => SldSubScale.Value;
     public bool DisableHardwareDecoding => ChkForceSoftware.IsChecked == true;
 

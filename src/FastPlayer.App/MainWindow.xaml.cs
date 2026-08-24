@@ -635,18 +635,20 @@ public partial class MainWindow : Window
 
     private void OpenSettings()
     {
-        var window = new SettingsWindow(_appSettings, _shortcuts!)
+        var window = new SettingsWindow(_appSettings, _shortcuts!, _service?.ApiVersion ?? 0)
         {
             Owner = this
         };
         if (window.ShowDialog() == true)
         {
             _appSettings.Volume = window.Volume;
+            _appSettings.Speed = window.Speed;
             _appSettings.SubtitleScale = window.SubtitleScale;
             _appSettings.DisableHardwareDecoding = window.DisableHardwareDecoding;
             if (_service != null)
             {
                 _service.SetVolume(window.Volume);
+                _service.SetSpeed(window.Speed);
                 _service.SetSubtitleScale(window.SubtitleScale);
                 _service.SetHardwareDecoding(window.DisableHardwareDecoding ? "no" : "d3d11va");
             }
