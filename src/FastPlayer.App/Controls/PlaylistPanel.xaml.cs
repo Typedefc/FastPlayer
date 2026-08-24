@@ -130,7 +130,7 @@ private void BtnClear_Click(object sender, RoutedEventArgs e)
         ImportRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    private void BtnArrow_Click(object sender, RoutedEventArgs e)
+private void BtnArrow_Click(object sender, RoutedEventArgs e)
     {
         _collapsed = !_collapsed;
         Width = _collapsed ? CollapsedWidth : ExpandedWidth;
