@@ -18,7 +18,6 @@ public partial class MainWindow : Window
 {
     private const double ControlBarRevealZone = 50;
     private const double ToolbarRevealZone = 76;
-    private const ulong PlaylistPosUserData = 10;
     private const ulong PauseUserData = 11;
     private const ulong MuteUserData = 12;
     private const ulong SpeedUserData = 13;
@@ -28,6 +27,7 @@ public partial class MainWindow : Window
     private ShortcutManager? _shortcuts;
     private LowLevelKeyboardHook? _keyboardHook;
     private LowLevelMouseHook? _mouseHook;
+    private int _playlistIndex = -1;
     private string? _pendingPath;
     private readonly DispatcherTimer _hideTimer;
     private readonly DispatcherTimer _hideTopTimer;
@@ -147,31 +147,35 @@ public partial class MainWindow : Window
                 }
             }
         };
-        PlaylistPanel.FileSelected += (_, path) => OpenFile(path);
+        PlaylistPanel.FileSelected += (_, path) =>
+        {
+            var idx = PlaylistPanel.Items.IndexOfPath(path);
+            if (idx >= 0)
+                _playlistIndex = idx;
+            OpenFile(path);
+        };
         PlaylistPanel.FolderRequested += (_, _) => ChooseFolder();
         PlaylistPanel.ItemRemoveRequested += (_, index) =>
         {
-            if (_service == null || index < 0 || index >= PlaylistPanel.Items.Count)
+            if (index < 0 || index >= PlaylistPanel.Items.Count)
                 return;
-            _service.PlaylistRemove(index);
             PlaylistPanel.Items.RemoveAt(index);
+            if (index < _playlistIndex)
+                _playlistIndex--;
+            else if (index == _playlistIndex)
+                _playlistIndex = -1;
         };
         PlaylistPanel.ClearRequested += (_, _) =>
         {
-            if (_service == null)
-                return;
-            _service.PlaylistClear();
             PlaylistPanel.Items.Clear();
+            _playlistIndex = -1;
         };
         PlaylistPanel.ExportRequested += (_, _) => ExportPlaylist();
         PlaylistPanel.ImportRequested += (_, _) => ImportPlaylist();
         PlaylistPanel.PlaylistOrderChanged += (_, _) =>
         {
-            if (_service == null)
-                return;
-            _service.PlaylistClear();
-            foreach (var item in PlaylistPanel.Items)
-                _service.PlaylistAdd(item.Path);
+            if (_playlistIndex >= 0 && _playlistIndex < PlaylistPanel.Items.Count)
+                _playlistIndex = PlaylistPanel.Items.IndexOfPath(_service?.CurrentFilePath ?? "");
         };
         TopToolbar.OpenFileRequested += (_, _) => ChooseFile();
         TopToolbar.OpenFolderRequested += (_, _) => ChooseFolder();
@@ -194,8 +198,8 @@ public partial class MainWindow : Window
                 TopToolbar.SetPlaying(false);
             }
         };
-        TopToolbar.PreviousRequested += (_, _) => _service?.PlaylistPrev();
-        TopToolbar.NextRequested += (_, _) => _service?.PlaylistNext();
+        TopToolbar.PreviousRequested += (_, _) => PlayPrevInList();
+        TopToolbar.NextRequested += (_, _) => PlayNextInList();
         TopToolbar.ScreenshotRequested += (_, _) => TakeScreenshot();
         TopToolbar.TrackToggleRequested += (_, _) => ToggleTrackPanel();
         TopToolbar.PlaylistToggleRequested += (_, _) => TogglePlaylist();
@@ -295,6 +299,13 @@ public partial class MainWindow : Window
             _events = new PlayerEvents(_service);
             _events.EndFile += (_, _) => Dispatcher.BeginInvoke(() =>
             {
+                if (_playlistIndex >= 0 && _playlistIndex + 1 < PlaylistPanel.Items.Count)
+                {
+                    _playlistIndex++;
+                    PlaylistPanel.SetCurrent(_playlistIndex);
+                    _service.LoadFile(PlaylistPanel.Items[_playlistIndex].Path);
+                    return;
+                }
                 TxtHint.Visibility = Visibility.Visible;
                 Controls.SetPlaying(false);
             });
@@ -317,7 +328,6 @@ public partial class MainWindow : Window
                 _service.SetHardwareDecoding("no");
             Controls.SetVolume(_appSettings.Volume);
             Controls.SetSpeed(_appSettings.Speed);
-            _service.ObserveProperty("playlist-pos", MpvFormat.Int64, PlaylistPosUserData);
             _service.ObserveProperty("pause", MpvFormat.String, PauseUserData);
             _service.ObserveProperty("mute", MpvFormat.String, MuteUserData);
             _service.ObserveProperty("speed", MpvFormat.Double, SpeedUserData);
@@ -325,9 +335,6 @@ public partial class MainWindow : Window
             {
                 switch (e.ReplyUserData)
                 {
-                    case PlaylistPosUserData:
-                        PlaylistPanel.SetCurrent(_service.PlaylistPosition);
-                        break;
                     case PauseUserData:
                         Controls.SetPlaying(!_service.IsPaused);
                         TopToolbar.SetPlaying(!_service.IsPaused);
@@ -491,16 +498,13 @@ public partial class MainWindow : Window
 
         try
         {
-            _service.PlaylistClear();
             PlaylistPanel.Items.Clear();
             foreach (var item in items)
-            {
                 PlaylistPanel.Items.Add(item);
-                _service.PlaylistAdd(item.Path);
-            }
+            _playlistIndex = 0;
             PlaylistPanel.SetCurrent(0);
-            _service.PlaylistPlayIndex(0);
             PlaylistPanel.Visibility = Visibility.Visible;
+            _service.LoadFile(items[0].Path);
         }
         catch (Exception ex)
         {
@@ -594,9 +598,9 @@ public partial class MainWindow : Window
 
     private void MenuStop_Click(object sender, RoutedEventArgs e) => ExecuteAction(ShortcutAction.Stop);
 
-    private void MenuPrev_Click(object sender, RoutedEventArgs e) => _service?.PlaylistPrev();
+    private void MenuPrev_Click(object sender, RoutedEventArgs e) => PlayPrevInList();
 
-    private void MenuNext_Click(object sender, RoutedEventArgs e) => _service?.PlaylistNext();
+    private void MenuNext_Click(object sender, RoutedEventArgs e) => PlayNextInList();
 
     private void MenuSpeed_Click(object sender, RoutedEventArgs e)
     {
@@ -771,6 +775,26 @@ public partial class MainWindow : Window
         return $"音量 {volume:0}%\n{bar}";
     }
 
+    private void PlayNextInList()
+    {
+        if (_service == null || _playlistIndex < 0 || PlaylistPanel.Items.Count == 0)
+            return;
+        var next = (_playlistIndex + 1) % PlaylistPanel.Items.Count;
+        _playlistIndex = next;
+        PlaylistPanel.SetCurrent(next);
+        _service.LoadFile(PlaylistPanel.Items[next].Path);
+    }
+
+    private void PlayPrevInList()
+    {
+        if (_service == null || _playlistIndex < 0 || PlaylistPanel.Items.Count == 0)
+            return;
+        var prev = (_playlistIndex - 1 + PlaylistPanel.Items.Count) % PlaylistPanel.Items.Count;
+        _playlistIndex = prev;
+        PlaylistPanel.SetCurrent(prev);
+        _service.LoadFile(PlaylistPanel.Items[prev].Path);
+    }
+
     private void ExecuteAction(ShortcutAction action)
     {
         if (_service == null)
@@ -833,10 +857,10 @@ public partial class MainWindow : Window
                 _service.ShowOsd($"倍速 {_service.Speed:0.0}x");
                 break;
             case ShortcutAction.NextPlaylist:
-                _service.PlaylistNext();
+                PlayNextInList();
                 break;
             case ShortcutAction.PrevPlaylist:
-                _service.PlaylistPrev();
+                PlayPrevInList();
                 break;
             case ShortcutAction.CycleSubtitle:
                 _service.CycleSubtitle();
@@ -918,7 +942,8 @@ public partial class MainWindow : Window
         var snapshot = new SessionSnapshot();
         foreach (var item in PlaylistPanel.Items)
             snapshot.Playlist.Add(item.Path);
-        snapshot.CurrentIndex = _service.PlaylistPosition >= 0 ? _service.PlaylistPosition : -1;
+        snapshot.CurrentIndex = _playlistIndex;
+        snapshot.LastFile = _service.CurrentFilePath;
         snapshot.Position = _service.PositionSeconds;
         snapshot.Volume = _service.Volume;
         snapshot.Speed = _service.Speed;
@@ -952,16 +977,23 @@ public partial class MainWindow : Window
         if (_service == null)
             return;
         _sessionPendingPosition = snapshot.Position;
-        _service.PlaylistClear();
-        PlaylistPanel.Items.Clear();
-        foreach (var path in snapshot.Playlist)
+
+        if (snapshot.Playlist.Count > 0 && snapshot.CurrentIndex >= 0 && snapshot.CurrentIndex < snapshot.Playlist.Count)
         {
-            PlaylistPanel.Items.Add(new PlaylistItem(path));
-            _service.PlaylistAdd(path);
+            PlaylistPanel.Items.Clear();
+            foreach (var path in snapshot.Playlist)
+                PlaylistPanel.Items.Add(new PlaylistItem(path));
+            _playlistIndex = snapshot.CurrentIndex;
+            PlaylistPanel.SetCurrent(snapshot.CurrentIndex);
+            PlaylistPanel.Visibility = Visibility.Visible;
+            _service.LoadFile(snapshot.Playlist[snapshot.CurrentIndex]);
         }
-        PlaylistPanel.SetCurrent(snapshot.CurrentIndex);
-        PlaylistPanel.Visibility = Visibility.Visible;
-        _service.PlaylistPlayIndex(snapshot.CurrentIndex);
+        else if (!string.IsNullOrEmpty(snapshot.LastFile))
+        {
+            _playlistIndex = -1;
+            OpenFile(snapshot.LastFile);
+        }
+
         _service.SetVolume(snapshot.Volume);
         _service.SetSpeed(snapshot.Speed);
         if (!string.IsNullOrEmpty(snapshot.SubtitleTrackId))

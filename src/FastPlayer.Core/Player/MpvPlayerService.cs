@@ -319,6 +319,8 @@ public sealed class MpvPlayerService : IDisposable
 
     public string HardwareDecoderName => GetString("hwdec-current");
 
+    public string CurrentFilePath => GetString("path");
+
     public void SetHardwareDecoding(string mode)
     {
         Set("hwdec", mode);
